@@ -1,0 +1,11 @@
+## @file
+# MoeRain firmware branding and boot splash package.
+#
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  DEC_SPECIFICATION              = 0x00010005
+  PACKAGE_NAME                   = MoeRainPkg
+  PACKAGE_GUID                   = 6E1B5C2A-3F4D-4A8E-9B21-7C5D449A1101
+  PACKAGE_VERSION                = 0.1

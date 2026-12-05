@@ -1,0 +1,49 @@
+## @file
+# Award/AMI style POST splash for the MoeRain EFI Loader.
+#
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = MoeRainBootSplash
+  FILE_GUID                      = 9F2A7C31-8B64-4D2E-A15F-3C77029E61D4
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = MoeRainBootSplashEntry
+
+[Sources]
+  MoeRainHardware.c
+  MoeRainBootSplash.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MoeRainPkg/MoeRainPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  MemoryAllocationLib
+  PrintLib
+  StackCheckLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+  UefiRuntimeServicesTableLib
+
+[Protocols]
+  gEfiBlockIoProtocolGuid
+  gEfiDiskInfoProtocolGuid
+  gEfiFirmwareVolume2ProtocolGuid
+  gEfiGraphicsOutputProtocolGuid
+  gEfiPciIoProtocolGuid
+  gEfiSerialIoProtocolGuid
+  gEfiSimpleTextOutProtocolGuid
+  gEfiSioProtocolGuid
+  gEfiSmbiosProtocolGuid
+
+[Guids]
+  gEfiDiskInfoAhciInterfaceGuid
+  gEfiDiskInfoIdeInterfaceGuid
+
+[Depex]
+  gEfiSimpleTextOutProtocolGuid AND gEfiGraphicsOutputProtocolGuid AND gEfiSmbiosProtocolGuid
