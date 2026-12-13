@@ -149,6 +149,7 @@ PlatformConfigToFormState (
   PLATFORM_CONFIG  PlatformConfig;
   UINT64           OptionalElements;
   UINTN            ModeNumber;
+  CHAR16           *String;
 
   ZeroMem (MainFormState, sizeof *MainFormState);
 
@@ -188,11 +189,21 @@ PlatformConfigToFormState (
     //
 
     case EFI_NOT_FOUND:
-      UnicodeSPrintAsciiFormat (
-        (CHAR16 *)MainFormState->CurrentPreferredResolution,
-        sizeof MainFormState->CurrentPreferredResolution,
-        "Unset"
-        );
+      String = HiiGetString (
+                 mInstalledPackages,
+                 STRING_TOKEN (STR_RES_UNSET),
+                 NULL
+                 );
+      if (String != NULL) {
+        StrnCpyS (
+          (CHAR16 *)MainFormState->CurrentPreferredResolution,
+          MAXSIZE_RES_CUR,
+          String,
+          MAXSIZE_RES_CUR - 1
+          );
+        FreePool (String);
+      }
+
       break;
 
     default:

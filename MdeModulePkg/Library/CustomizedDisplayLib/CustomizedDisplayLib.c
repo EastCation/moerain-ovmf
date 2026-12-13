@@ -64,6 +64,8 @@ DisplayPageFrame (
     return EFI_INVALID_PARAMETER;
   }
 
+  RefreshLibStrings ();
+
   Status = ScreenDimensionInfoValidate (FormData);
   if (EFI_ERROR (Status)) {
     return Status;

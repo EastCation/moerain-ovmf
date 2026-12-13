@@ -346,3 +346,20 @@ EFIAPI
 GetSubTitleTextColor (
   VOID
   );
+
+/**
+  Check whether a character is rendered with a double-width glyph.
+
+  Wide characters (CJK ideographs and full-width forms) occupy two console
+  columns even though they are not preceded by a WIDE_CHAR directive.
+
+  @param[in]  Char  The character to check.
+
+  @retval TRUE   The character occupies two console columns.
+  @retval FALSE  The character occupies one console column.
+**/
+BOOLEAN
+EFIAPI
+IsWideGlyphCharacter (
+  IN CHAR16  Char
+  );

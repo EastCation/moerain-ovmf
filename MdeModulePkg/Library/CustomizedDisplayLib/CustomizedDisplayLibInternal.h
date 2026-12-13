@@ -222,6 +222,15 @@ FreeLibStrings (
   );
 
 /**
+  Re-fetch the HII strings if the platform language changed.
+
+**/
+VOID
+RefreshLibStrings (
+  VOID
+  );
+
+/**
   Wait for a key to be pressed by user.
 
   @param Key         The key which is pressed by user.

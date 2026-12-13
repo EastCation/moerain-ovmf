@@ -565,6 +565,62 @@ RequiredDriver (
 }
 
 /**
+  Add a string from a source HII package to the destination package list in
+  every language that the destination package list supports.
+
+  The front page caches the names of the third party drivers in its own
+  package list.  Adding each translation makes the cached names follow the
+  platform language instead of staying in the language that was active when
+  the front page was created.
+
+  @param    HiiHandle     The destination HII handle.
+  @param    SourceHandle  The HII handle that owns Token.
+  @param    Token         The string ID to copy.
+
+  @return   The destination string ID, or 0 when the string could not be added.
+
+**/
+STATIC
+EFI_STRING_ID
+AddStringForAllLanguages (
+  IN EFI_HII_HANDLE  HiiHandle,
+  IN EFI_HII_HANDLE  SourceHandle,
+  IN EFI_STRING_ID   Token
+  )
+{
+  CHAR8          *LanguageList;
+  CHAR8          *LangCode;
+  CHAR8          Lang[128];
+  EFI_STRING     String;
+  EFI_STRING_ID  StringId;
+  EFI_STRING_ID  NewStringId;
+
+  StringId     = 0;
+  LanguageList = HiiGetSupportedLanguages (HiiHandle);
+  if (LanguageList == NULL) {
+    return 0;
+  }
+
+  LangCode = LanguageList;
+  while (*LangCode != 0) {
+    GetNextLanguage (&LangCode, Lang);
+    String = HiiGetString (SourceHandle, Token, Lang);
+    if (String != NULL) {
+      NewStringId = HiiSetString (HiiHandle, StringId, String, Lang);
+      if (NewStringId != 0) {
+        StringId = NewStringId;
+      }
+
+      FreePool (String);
+    }
+  }
+
+  FreePool (LanguageList);
+
+  return StringId;
+}
+
+/**
   Search the drivers in the system which need to show in the front page
   and insert the menu to the front page.
 
@@ -627,29 +683,35 @@ UiListThirdPartyDrivers (
     if (String == NULL) {
       String = HiiGetString (gStringPackHandle, STRING_TOKEN (STR_MISSING_STRING), NULL);
       ASSERT (String != NULL);
-    } else if (SpecialHandlerFn != NULL) {
+      DriverListPtr[Count].PromptId = HiiSetString (HiiHandle, 0, String, NULL);
+      FreePool (String);
+    } else {
       //
       // Check whether need to rename the driver name.
       //
       EmptyLineAfter = FALSE;
-      if (SpecialHandlerFn (String, &NewName, &EmptyLineAfter)) {
+      if ((SpecialHandlerFn != NULL) && SpecialHandlerFn (String, &NewName, &EmptyLineAfter)) {
         FreePool (String);
         String                              = NewName;
         DriverListPtr[Count].EmptyLineAfter = EmptyLineAfter;
+        DriverListPtr[Count].PromptId       = HiiSetString (HiiHandle, 0, String, NULL);
+        FreePool (String);
+      } else {
+        FreePool (String);
+        DriverListPtr[Count].PromptId = AddStringForAllLanguages (HiiHandle, HiiHandles[Index], Token);
       }
     }
-
-    DriverListPtr[Count].PromptId = HiiSetString (HiiHandle, 0, String, NULL);
-    FreePool (String);
 
     String = HiiGetString (HiiHandles[Index], TokenHelp, NULL);
     if (String == NULL) {
       String = HiiGetString (gStringPackHandle, STRING_TOKEN (STR_MISSING_STRING), NULL);
       ASSERT (String != NULL);
+      DriverListPtr[Count].HelpId = HiiSetString (HiiHandle, 0, String, NULL);
+      FreePool (String);
+    } else {
+      FreePool (String);
+      DriverListPtr[Count].HelpId = AddStringForAllLanguages (HiiHandle, HiiHandles[Index], TokenHelp);
     }
-
-    DriverListPtr[Count].HelpId = HiiSetString (HiiHandle, 0, String, NULL);
-    FreePool (String);
 
     DevicePathStr = ExtractDevicePathFromHiiHandle (HiiHandles[Index]);
     if (DevicePathStr != NULL) {

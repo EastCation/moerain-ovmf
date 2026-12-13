@@ -520,7 +520,11 @@ GetLineByWidth (
         break;
 
       default:
-        GlyphOffset = GlyphOffset + *GlyphWidth;
+        if ((*GlyphWidth == 1) && IsWideGlyphCharacter (InputString[*Index + StrOffset])) {
+          GlyphOffset = GlyphOffset + 2;
+        } else {
+          GlyphOffset = GlyphOffset + *GlyphWidth;
+        }
 
         //
         // Record the last space info in this line. Will be used in rewind.
@@ -831,9 +835,9 @@ GetStringWidth (
   IN CHAR16  *String
   )
 {
-  UINTN  Index;
-  UINTN  Count;
-  UINTN  IncrementValue;
+  UINTN   Index;
+  UINTN   Count;
+  UINTN   IncrementValue;
 
   ASSERT (String != NULL);
   if (String == NULL) {
@@ -844,42 +848,26 @@ GetStringWidth (
   Count          = 0;
   IncrementValue = 1;
 
-  do {
-    //
-    // Advance to the null-terminator or to the first width directive
-    //
-    for ( ;
-          (String[Index] != NARROW_CHAR) && (String[Index] != WIDE_CHAR) && (String[Index] != 0);
-          Index++, Count = Count + IncrementValue
-          )
-    {
-    }
-
-    //
-    // We hit the null-terminator, we now have a count
-    //
-    if (String[Index] == 0) {
-      break;
-    }
-
-    //
-    // We encountered a narrow directive - strip it from the size calculation since it doesn't get printed
-    // and also set the flag that determines what we increment by.(if narrow, increment by 1, if wide increment by 2)
-    //
+  while (String[Index] != 0) {
     if (String[Index] == NARROW_CHAR) {
       //
-      // Skip to the next character
+      // Strip the width directive from the size calculation since it is not printed.
       //
       Index++;
       IncrementValue = 1;
-    } else {
-      //
-      // Skip to the next character
-      //
+    } else if (String[Index] == WIDE_CHAR) {
       Index++;
       IncrementValue = 2;
+    } else {
+      if ((IncrementValue == 1) && IsWideGlyphCharacter (String[Index])) {
+        Count += 2;
+      } else {
+        Count += IncrementValue;
+      }
+
+      Index++;
     }
-  } while (String[Index] != 0);
+  }
 
   //
   // Increment by one to include the null-terminator in the size
@@ -4133,6 +4121,53 @@ BrowserStatusProcess (
 }
 
 /**
+  Update the HotKey help strings cached in the display form data so that
+  they follow the current platform language.
+
+  The help strings are resolved and copied when the browser loads a form.
+  Because the platform language can be changed at runtime, the cached
+  copies may still use the previous language when the form is displayed.
+
+  @param FormData                Form Data to be shown.
+**/
+VOID
+RefreshHotKeyHelpStrings (
+  IN FORM_DISPLAY_ENGINE_FORM  *FormData
+  )
+{
+  LIST_ENTRY       *Link;
+  BROWSER_HOT_KEY  *HotKey;
+  EFI_STRING_ID    StringId;
+  CHAR16           *NewString;
+
+  Link = GetFirstNode (&FormData->HotKeyListHead);
+  while (!IsNull (&FormData->HotKeyListHead, Link)) {
+    HotKey = BROWSER_HOT_KEY_FROM_LINK (Link);
+
+    StringId = 0;
+    if (HotKey->KeyData->ScanCode == SCAN_F9) {
+      StringId = STRING_TOKEN (FUNCTION_NINE_STRING);
+    } else if (HotKey->KeyData->ScanCode == SCAN_F10) {
+      StringId = STRING_TOKEN (FUNCTION_TEN_STRING);
+    }
+
+    if ((StringId != 0) && (HotKey->HelpString != NULL)) {
+      NewString = HiiGetString (gHiiHandle, StringId, NULL);
+      if (NewString != NULL) {
+        if (StrCmp (NewString, HotKey->HelpString) != 0) {
+          FreePool (HotKey->HelpString);
+          HotKey->HelpString = NewString;
+        } else {
+          FreePool (NewString);
+        }
+      }
+    }
+
+    Link = GetNextNode (&FormData->HotKeyListHead, Link);
+  }
+}
+
+/**
   Display one form, and return user input.
 
   @param FormData                Form Data to be shown.
@@ -4170,6 +4205,11 @@ FormDisplay (
     //
     return EFI_SUCCESS;
   }
+
+  //
+  // The language may have been changed since the form data was prepared.
+  //
+  RefreshHotKeyHelpStrings (FormData);
 
   Status = DisplayPageFrame (FormData, &gStatementDimensions);
   if (EFI_ERROR (Status)) {

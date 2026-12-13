@@ -813,6 +813,45 @@ GraphicsConsoleConOutReset (
 }
 
 /**
+  Check whether a character is rendered by a 16-pixel-wide glyph.
+
+  @param  Char  The Unicode character to check.
+
+  @retval TRUE   The character has a wide glyph in the MoeRain glyph table.
+  @retval FALSE  The character has no wide glyph.
+
+**/
+STATIC
+BOOLEAN
+IsWideGlyph (
+  IN CHAR16  Char
+  )
+{
+  UINT32  Low;
+  UINT32  High;
+  UINT32  Middle;
+  UINT32  Count;
+
+  Count = mMoeRainWideFontSize / sizeof (EFI_WIDE_GLYPH);
+  Low   = 0;
+  High  = Count;
+
+  //
+  // The wide glyph table is sorted by Unicode weight.
+  //
+  while (Low < High) {
+    Middle = Low + (High - Low) / 2;
+    if (gMoeRainWideGlyphData[Middle].UnicodeWeight < Char) {
+      Low = Middle + 1;
+    } else {
+      High = Middle;
+    }
+  }
+
+  return (BOOLEAN)((Low < Count) && (gMoeRainWideGlyphData[Low].UnicodeWeight == Char));
+}
+
+/**
   Write a Unicode string to the output device.
 
   Implements SIMPLE_TEXT_OUTPUT.OutputString().
@@ -1007,9 +1046,9 @@ GraphicsConsoleConOutOutputString (
         }
 
         //
-        // Is the wide attribute on?
+        // Is the wide attribute on, or is this character a wide glyph?
         //
-        if ((This->Mode->Attribute & EFI_WIDE_ATTRIBUTE) != 0) {
+        if (((This->Mode->Attribute & EFI_WIDE_ATTRIBUTE) != 0) || IsWideGlyph (WString[Count])) {
           //
           // If wide, add one more width unit than normal since we are going to increment at the end of the for loop
           //
@@ -1812,7 +1851,7 @@ RegisterFontPackage (
   //    |                                |
   //    +--------------------------------+
 
-  PackageLength = sizeof (EFI_HII_SIMPLE_FONT_PACKAGE_HDR) + mNarrowFontSize + 4;
+  PackageLength = sizeof (EFI_HII_SIMPLE_FONT_PACKAGE_HDR) + mNarrowFontSize + mMoeRainWideFontSize + 4;
   Package       = AllocateZeroPool (PackageLength);
   if (Package == NULL) {
     ASSERT (Package != NULL);
@@ -1824,9 +1863,11 @@ RegisterFontPackage (
   SimplifiedFont->Header.Length        = (UINT32)(PackageLength - 4);
   SimplifiedFont->Header.Type          = EFI_HII_PACKAGE_SIMPLE_FONTS;
   SimplifiedFont->NumberOfNarrowGlyphs = (UINT16)(mNarrowFontSize / sizeof (EFI_NARROW_GLYPH));
+  SimplifiedFont->NumberOfWideGlyphs   = (UINT16)(mMoeRainWideFontSize / sizeof (EFI_WIDE_GLYPH));
 
   Location = (UINT8 *)(&SimplifiedFont->NumberOfWideGlyphs + 1);
   CopyMem (Location, gUsStdNarrowGlyphData, mNarrowFontSize);
+  CopyMem (Location + mNarrowFontSize, gMoeRainWideGlyphData, mMoeRainWideFontSize);
 
   //
   // Add this simplified font package to a package list then install it.

@@ -18,14 +18,26 @@
 /=#
 
 #langdef en-US "English"
+#langdef zh-CN "简体中文"
 
 #string STR_FORMSET_TITLE        #language en-US "OVMF Platform Configuration"
+                                 #language zh-CN  "OVMF 平台配置"
 #string STR_FORMSET_HELP         #language en-US "Change various OVMF platform settings."
+                                 #language zh-CN  "更改 OVMF 平台设置。"
 #string STR_MAIN_FORM_TITLE      #language en-US "OVMF Settings"
+                                 #language zh-CN  "OVMF 设置"
 #string STR_RES_CUR              #language en-US "Preferred Resolution at Next Boot"
+                                 #language zh-CN  "下次启动的首选分辨率"
 #string STR_RES_CUR_HELP         #language en-US "The preferred resolution of the Graphics Console at next boot. It might be unset, or even invalid (hence ignored) wrt. the video RAM size."
+                                 #language zh-CN  "下次启动时图形控制台的首选分辨率。它可能未设置，甚至无效（因此被忽略）。"
 #string STR_RES_NEXT             #language en-US "Change Preferred Resolution for Next Boot"
+                                 #language zh-CN  "更改下次启动的首选分辨率"
 #string STR_RES_NEXT_HELP        #language en-US "You can specify a new preference for the Graphics Console here. The list is filtered against the video RAM size."
+                                 #language zh-CN  "可在此指定图形控制台的新偏好。列表会根据显存大小过滤。"
 #string STR_SAVE_EXIT            #language en-US "Commit Changes and Exit"
+                                 #language zh-CN  "提交更改并退出"
 #string STR_DISCARD_EXIT         #language en-US "Discard Changes and Exit"
+                                 #language zh-CN  "放弃更改并退出"
+#string STR_RES_UNSET            #language en-US "Unset"
+                                 #language zh-CN  "未设置"
 

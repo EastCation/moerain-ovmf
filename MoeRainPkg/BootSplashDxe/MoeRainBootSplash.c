@@ -1,4 +1,4 @@
-/** @file
+﻿/** @file
   Award/AMI style POST splash for the MoeRain EFI Loader.
 
   SPDX-License-Identifier: BSD-2-Clause-Patent
@@ -154,8 +154,47 @@ PrintLineDelay (
   gBS->Stall (15000);
 }
 
+/**
+  Check whether a character occupies two console columns.
+
+  @param[in]  Char  The character to check.
+
+  @retval TRUE   The character is a wide (double-column) glyph.
+  @retval FALSE  The character is a narrow (single-column) glyph.
+**/
 STATIC
-VOID
+BOOLEAN
+IsWideChar (
+  IN CHAR16  Char
+  )
+{
+  return (BOOLEAN)(
+                   ((Char >= 0x1100) && (Char <= 0x115F)) ||
+                   ((Char >= 0x2E80) && (Char <= 0x303E)) ||
+                   ((Char >= 0x3041) && (Char <= 0x33FF)) ||
+                   ((Char >= 0x3400) && (Char <= 0x4DBF)) ||
+                   ((Char >= 0x4E00) && (Char <= 0x9FFF)) ||
+                   ((Char >= 0xA000) && (Char <= 0xA4CF)) ||
+                   ((Char >= 0xAC00) && (Char <= 0xD7A3)) ||
+                   ((Char >= 0xF900) && (Char <= 0xFAFF)) ||
+                   ((Char >= 0xFE30) && (Char <= 0xFE6F)) ||
+                   ((Char >= 0xFF00) && (Char <= 0xFF60)) ||
+                   ((Char >= 0xFFE0) && (Char <= 0xFFE6))
+                   );
+}
+
+/**
+  Pad a string with spaces up to a number of console columns.
+
+  @param[out] Destination  Buffer receiving the padded string.
+  @param[in]  Width        Number of console columns to fill.
+  @param[in]  Source       String to pad.
+
+  @return The number of characters written to Destination, excluding the
+          terminating NUL.
+**/
+STATIC
+UINTN
 PadTo (
   OUT CHAR16        *Destination,
   IN  UINTN         Width,
@@ -163,18 +202,121 @@ PadTo (
   )
 {
   UINTN  Index;
+  UINTN  Columns;
+  UINTN  CharWidth;
 
-  Index = 0;
-  while ((Index < Width) && (Source[Index] != 0)) {
+  Index   = 0;
+  Columns = 0;
+
+  while (Source[Index] != 0) {
+    CharWidth = IsWideChar (Source[Index]) ? 2 : 1;
+    if ((Columns + CharWidth) > Width) {
+      break;
+    }
+
     Destination[Index] = Source[Index];
     Index++;
+    Columns += CharWidth;
   }
 
-  while (Index < Width) {
+  while (Columns < Width) {
     Destination[Index++] = L' ';
+    Columns++;
   }
 
-  Destination[Width] = 0;
+  Destination[Index] = 0;
+  return Index;
+}
+
+/**
+  Append a left-aligned field to a console line.
+
+  @param[in,out] Buffer      Buffer receiving the line, NULL terminated.
+  @param[in]     BufferChars Buffer size in characters.
+  @param[in]     Offset      Current offset in Buffer.
+  @param[in]     Text        Field text.
+  @param[in]     Columns     Field width in console columns.
+  @param[in]     RightAlign  TRUE to right-align the field text.
+
+  @return The new offset in Buffer.
+**/
+STATIC
+UINTN
+AppendField (
+  IN OUT CHAR16        *Buffer,
+  IN     UINTN         BufferChars,
+  IN     UINTN         Offset,
+  IN     CONST CHAR16  *Text,
+  IN     UINTN         Columns,
+  IN     BOOLEAN       RightAlign
+  )
+{
+  UINTN  TextWidth;
+  UINTN  Used;
+  UINTN  Index;
+  UINTN  Pad;
+  UINTN  CharWidth;
+
+  TextWidth = 0;
+  for (Index = 0; Text[Index] != 0; Index++) {
+    TextWidth += IsWideChar (Text[Index]) ? 2 : 1;
+  }
+
+  if (!RightAlign && (TextWidth > Columns)) {
+    TextWidth = Columns;
+  }
+
+  Pad = (TextWidth < Columns) ? (Columns - TextWidth) : 0;
+
+  if (RightAlign) {
+    while ((Pad > 0) && ((Offset + 1) < BufferChars)) {
+      Buffer[Offset++] = L' ';
+      Pad--;
+    }
+  }
+
+  Index = 0;
+  Used  = 0;
+  while ((Text[Index] != 0) && ((Offset + 1) < BufferChars)) {
+    CharWidth = IsWideChar (Text[Index]) ? 2 : 1;
+    if ((Used + CharWidth) > TextWidth) {
+      break;
+    }
+
+    Buffer[Offset++] = Text[Index++];
+    Used            += CharWidth;
+  }
+
+  while ((Pad > 0) && ((Offset + 1) < BufferChars)) {
+    Buffer[Offset++] = L' ';
+    Pad--;
+  }
+
+  Buffer[Offset] = 0;
+  return Offset;
+}
+
+/**
+  Format a "label: value" pair with a column-aligned label.
+
+  @param[out] Buffer      Buffer receiving the formatted string.
+  @param[in]  BufferBytes Buffer size in bytes.
+  @param[in]  Label       Label text.
+  @param[in]  Value       Value text.
+**/
+STATIC
+VOID
+FormatPair (
+  OUT CHAR16        *Buffer,
+  IN  UINTN         BufferBytes,
+  IN  CONST CHAR16  *Label,
+  IN  CONST CHAR16  *Value
+  )
+{
+  CHAR16  PaddedLabel[64];
+
+  PadTo (PaddedLabel, 17, Label);
+  UnicodeSPrint (Buffer, BufferBytes, L"%s: %s", PaddedLabel, Value);
 }
 
 STATIC
@@ -268,11 +410,12 @@ BoxFull (
   )
 {
   CHAR16  Line[192];
+  UINTN   Length;
 
   Line[0] = BOX_V;
-  PadTo (&Line[1], mInnerWidth, Text);
-  Line[mInnerWidth + 1] = BOX_V;
-  Line[mInnerWidth + 2] = 0;
+  Length  = 1 + PadTo (&Line[1], mInnerWidth, Text);
+  Line[Length]     = BOX_V;
+  Line[Length + 1] = 0;
   EmitLine (Line);
 }
 
@@ -284,13 +427,15 @@ BoxTwo (
   )
 {
   CHAR16  Line[256];
+  UINTN   Length;
 
   Line[0] = BOX_V;
-  PadTo (&Line[1], mLeftWidth, LeftText);
-  Line[mLeftWidth + 1] = BOX_V;
-  PadTo (&Line[mLeftWidth + 2], mRightWidth, RightText);
-  Line[mLeftWidth + mRightWidth + 2] = BOX_V;
-  Line[mLeftWidth + mRightWidth + 3] = 0;
+  Length  = 1 + PadTo (&Line[1], mLeftWidth, LeftText);
+  Line[Length] = BOX_V;
+  Length++;
+  Length += PadTo (&Line[Length], mRightWidth, RightText);
+  Line[Length]     = BOX_V;
+  Line[Length + 1] = 0;
   EmitLine (Line);
 }
 
@@ -642,45 +787,45 @@ DrawAwardScreen (
   PrintAt (
     Pad,
     0,
-    L"%s %s (Powered by EDK II), An Energy Star Ally",
+    L"%s %s (Powered by EDK II), 能源之星合作伙伴",
     MOERAIN_PRODUCT,
     MOERAIN_VERSION
     );
-  PrintAt (Pad, 1, L"Copyright (C) 2020-2026, %s", MOERAIN_VENDOR);
+  PrintAt (Pad, 1, L"版权所有 (C) 2020-2026, %s", MOERAIN_VENDOR);
   PrintAt (Pad, 3, L"%s  %s %s", MOERAIN_VENDOR, MOERAIN_PRODUCT, MOERAIN_VERSION);
 
   if (StrStr (Info->CpuShort, L"CPU") != NULL) {
-    PrintAt (Pad, 5, L"%s at %uMHz", Info->CpuShort, Info->CpuMhz);
+    PrintAt (Pad, 5, L"%s @ %uMHz", Info->CpuShort, Info->CpuMhz);
   } else {
-    PrintAt (Pad, 5, L"%s CPU at %uMHz", Info->CpuShort, Info->CpuMhz);
+    PrintAt (Pad, 5, L"%s CPU @ %uMHz", Info->CpuShort, Info->CpuMhz);
   }
 
-  PrintAt (Pad, 7, L"Memory Test :            ");
+  PrintAt (Pad, 7, L"内存测试 :            ");
   for (Step = 1; Step <= 20; Step++) {
     MemoryValue = ((UINT64)Info->TotalMemoryKb * Step) / 20;
-    PrintAt (Pad + 14, 7, L"%10Lu", MemoryValue);
+    PrintAt (Pad + 11, 7, L"%10Lu", MemoryValue);
     gBS->Stall (15000);
   }
 
-  PrintAt (Pad, 7, L"Memory Test : %LuK OK", (UINT64)Info->TotalMemoryKb);
+  PrintAt (Pad, 7, L"内存测试 : %LuK 正常", (UINT64)Info->TotalMemoryKb);
 
-  PrintAt (Pad, 9, L"MoeRain Plug and Play BIOS Extension v1.0A");
-  PrintAt (Pad, 10, L"Copyright (C) 2020-2026, %s", MOERAIN_VENDOR);
+  PrintAt (Pad, 9, L"MoeRain 即插即用 BIOS 扩展 v1.0A");
+  PrintAt (Pad, 10, L"版权所有 (C) 2020-2026, %s", MOERAIN_VENDOR);
 
-  PrintAt (Pad, 12, L"Detecting IDE Primary Master......");
+  PrintAt (Pad, 12, L"正在检测 IDE 主盘......");
   gBS->Stall (250000);
 
   Ide = FindIdeDevice (Info, 0, 0);
-  PrintAt (Pad, 13, L"Primary Master : %s", (Ide != NULL) ? Ide->Model : L"None");
+  PrintAt (Pad, 13, L"主 IDE 主盘 : %s", (Ide != NULL) ? Ide->Model : L"无");
   Ide = FindIdeDevice (Info, 0, 1);
-  PrintAt (Pad, 14, L"Primary Slave  : %s", (Ide != NULL) ? Ide->Model : L"None");
+  PrintAt (Pad, 14, L"主 IDE 从盘 : %s", (Ide != NULL) ? Ide->Model : L"无");
   Ide = FindIdeDevice (Info, 1, 0);
-  PrintAt (Pad, 15, L"Secondary Master : %s", (Ide != NULL) ? Ide->Model : L"None");
+  PrintAt (Pad, 15, L"从 IDE 主盘 : %s", (Ide != NULL) ? Ide->Model : L"无");
   Ide = FindIdeDevice (Info, 1, 1);
-  PrintAt (Pad, 16, L"Secondary Slave  : %s", (Ide != NULL) ? Ide->Model : L"None");
+  PrintAt (Pad, 16, L"从 IDE 从盘 : %s", (Ide != NULL) ? Ide->Model : L"无");
 
   SetColor (EFI_TEXT_ATTR (EFI_YELLOW, EFI_BLACK));
-  PrintAt (Pad, 18, L"Press DEL or F2 to enter SETUP");
+  PrintAt (Pad, 18, L"按 DEL 或 F2 进入 SETUP");
   SetColor (EFI_TEXT_ATTR (EFI_LIGHTGRAY, EFI_BLACK));
 
   PrintAt (Pad, 19, L"%s-QEMU-EFI-2A69KZ1DC-00", Info->BiosDate);
@@ -840,6 +985,7 @@ DrawAmiScreen (
   CHAR16               BlockBuffer[32];
   CHAR16               Name[96];
   UINTN                Index;
+  UINTN                Offset;
   UINTN                Shown;
   CONST CHAR16         *SizeText;
   CONST CHAR16         *LbaText;
@@ -852,39 +998,42 @@ DrawAmiScreen (
 
   BoxTop ();
   SetColor (EFI_TEXT_ATTR (EFI_WHITE, EFI_BLACK));
-  BoxFull (L"MoeRain System Configuration (C) 2020-2026, MoeRain Software Developments,");
-  BoxFull (L"MoeRain EFI Loader - Powered by EDK II");
+  BoxFull (L"MoeRain 系统配置 (C) 2020-2026, MoeRain Software Developments,");
+  BoxFull (L"MoeRain EFI Loader - 基于 EDK II");
   SetColor (EFI_TEXT_ATTR (EFI_LIGHTGRAY, EFI_BLACK));
   BoxSep (BOX_ML, BOX_TD, BOX_MR);
 
-  UnicodeSPrint (Left, sizeof (Left), L"%-17s: %s", L"Main Processor", Info->CpuShort);
-  UnicodeSPrint (Right, sizeof (Right), L"%-17s: %uKB", L"Base Memory Size", 640);
+  FormatPair (Left, sizeof (Left), L"主处理器", Info->CpuShort);
+  UnicodeSPrint (Temp, sizeof (Temp), L"%uKB", 640);
+  FormatPair (Right, sizeof (Right), L"基本内存", Temp);
   BoxTwo (Left, Right);
 
-  UnicodeSPrint (Left, sizeof (Left), L"%-17s: %s", L"Math Processor", L"Built-In");
-  UnicodeSPrint (Right, sizeof (Right), L"%-17s: %uKB", L"Ext. Memory Size", Info->ExtendedMemoryKb);
+  FormatPair (Left, sizeof (Left), L"数学处理器", L"内置");
+  UnicodeSPrint (Temp, sizeof (Temp), L"%uKB", Info->ExtendedMemoryKb);
+  FormatPair (Right, sizeof (Right), L"扩展内存", Temp);
   BoxTwo (Left, Right);
 
-  SizeText = Info->FloppyPresent ? L"1.44 MB 3.5\"" : L"None";
-  UnicodeSPrint (Left, sizeof (Left), L"%-17s: %s", L"Floppy Drive A", SizeText);
-  UnicodeSPrint (Right, sizeof (Right), L"%-17s: %s", L"Display Type", L"VGA/EGA");
+  SizeText = Info->FloppyPresent ? L"1.44 MB 3.5\"" : L"无";
+  FormatPair (Left, sizeof (Left), L"软驱 A", SizeText);
+  FormatPair (Right, sizeof (Right), L"显示类型", L"VGA/EGA");
   BoxTwo (Left, Right);
 
-  UnicodeSPrint (Left, sizeof (Left), L"%-17s: %s", L"Floppy Drive B", L"None");
-  UnicodeSPrint (Right, sizeof (Right), L"%-17s: %s", L"Serial Port(s)", Info->SerialPorts);
+  FormatPair (Left, sizeof (Left), L"软驱 B", L"无");
+  FormatPair (Right, sizeof (Right), L"串行端口", Info->SerialPorts);
   BoxTwo (Left, Right);
 
-  UnicodeSPrint (Left, sizeof (Left), L"%-17s: %s", L"EFI/BIOS Date", Info->BiosDate);
-  UnicodeSPrint (Right, sizeof (Right), L"%-17s: %s", L"Parallel Port(s)", Info->ParallelPorts);
+  FormatPair (Left, sizeof (Left), L"EFI/BIOS 日期", Info->BiosDate);
+  FormatPair (Right, sizeof (Right), L"并行端口", Info->ParallelPorts);
   BoxTwo (Left, Right);
 
-  UnicodeSPrint (Left, sizeof (Left), L"%-17s: %uMHz", L"Processor Clock", Info->CpuMhz);
-  UnicodeSPrint (Right, sizeof (Right), L"%-17s: %s", L"Firmware", L"EDKII EFI");
+  UnicodeSPrint (Temp, sizeof (Temp), L"%uMHz", Info->CpuMhz);
+  FormatPair (Left, sizeof (Left), L"处理器频率", Temp);
+  FormatPair (Right, sizeof (Right), L"固件", L"EDKII EFI");
   BoxTwo (Left, Right);
 
   BoxSep (BOX_ML, BOX_BU, BOX_MR);
 
-  BoxFull (L"ATA(PI) Device(s) Type     Size      LBA   32Bit  Block  PIO");
+  BoxFull (L"ATA(PI) 设备列表  Type     Size      LBA   32Bit  Block  PIO");
   BoxFull (L"                               Mode   Mode   Mode   Mode");
 
   for (Index = 0; Index < Info->IdeCount; Index++) {
@@ -901,7 +1050,7 @@ DrawAmiScreen (
       UnicodeSPrint (Left, sizeof (Left), L"Port %u Dev %u", Ide->Channel, Ide->Device);
     }
 
-    TypeText = Ide->Atapi ? L"ATAPI CDROM" : L"Hard Disk";
+    TypeText = Ide->Atapi ? L"ATAPI 光驱" : L"硬盘";
     if (Ide->Atapi || (Ide->SizeMb == 0)) {
       SizeText = L"";
     } else {
@@ -918,23 +1067,20 @@ DrawAmiScreen (
       BlockText = BlockBuffer;
     }
 
-    UnicodeSPrint (
-      Line,
-      sizeof (Line),
-      L"%-17s %-12s %7s %6s %5s %6s %3u",
-      Left,
-      TypeText,
-      SizeText,
-      LbaText,
-      Bit32Text,
-      BlockText,
-      Ide->PioMode
-      );
+    Offset = 0;
+    Line[0] = 0;
+    Offset = AppendField (Line, ARRAY_SIZE (Line), Offset, Left, 18, FALSE);
+    Offset = AppendField (Line, ARRAY_SIZE (Line), Offset, TypeText, 14, FALSE);
+    Offset = AppendField (Line, ARRAY_SIZE (Line), Offset, SizeText, 8, TRUE);
+    Offset = AppendField (Line, ARRAY_SIZE (Line), Offset, LbaText, 7, TRUE);
+    Offset = AppendField (Line, ARRAY_SIZE (Line), Offset, Bit32Text, 6, TRUE);
+    Offset = AppendField (Line, ARRAY_SIZE (Line), Offset, BlockText, 7, TRUE);
+    UnicodeSPrint (&Line[Offset], sizeof (Line) - Offset * sizeof (CHAR16), L"%3u", Ide->PioMode);
     BoxFull (Line);
   }
 
   BoxRule (BOX_ML, BOX_MR);
-  BoxFull (L"PCI Devices:");
+  BoxFull (L"PCI 设备:");
 
   Shown = 0;
   for (Index = 0; (Index < Info->PciCount) && (Shown < 12); Index++) {
@@ -960,16 +1106,16 @@ DrawAmiScreen (
   PrintLine (L"");
 
   if (Info->FloppyPresent) {
-    PrintLineDelay (L"Searching for Boot Record from Floppy..");
+    PrintLineDelay (L"正在从软盘搜索引导记录..");
   } else if (Info->IdeCount != 0) {
-    PrintLineDelay (L"Searching for Boot Record from Hard Disk..");
+    PrintLineDelay (L"正在从硬盘搜索引导记录..");
   } else {
-    PrintLineDelay (L"Searching for Boot Record from Network..");
+    PrintLineDelay (L"正在从网络搜索引导记录..");
   }
 
-  PrintLineDelay (L"Initializing Plug and Play Cards...");
-  PrintLineDelay (L"  PNP Init Completed");
-  PrintLineDelay (L"  PCI Device Listing ...");
+  PrintLineDelay (L"正在初始化即插即用卡...");
+  PrintLineDelay (L"  PNP 初始化完成");
+  PrintLineDelay (L"  PCI 设备列表 ...");
   PrintLineDelay (L"  Bus No.  Device No.  Func No.  Vendor ID  Device ID  Device Class");
   PrintLineDelay (L"  ---------------------------------------------------------------");
 
@@ -989,7 +1135,7 @@ DrawAmiScreen (
   }
 
   PrintLine (L"");
-  PrintLine (L"Press ESC for Boot Menu, any other key to continue...");
+  PrintLine (L"按 ESC 进入启动菜单，按其他任意键继续...");
 }
 
 EFI_STATUS
@@ -1021,7 +1167,7 @@ MoeRainBootSplashEntry (
       return EFI_SUCCESS;
     }
 
-    PrintAt (0, 18, L"SETUP is not available, continuing...");
+    PrintAt (0, 18, L"SETUP 不可用，继续启动...");
     gBS->Stall (500000);
   }
 
@@ -1031,7 +1177,7 @@ MoeRainBootSplashEntry (
       return EFI_SUCCESS;
     }
 
-    PrintLine (L"Boot Menu is not available, continuing...");
+    PrintLine (L"启动菜单不可用，继续启动...");
     gBS->Stall (1000000);
   }
 

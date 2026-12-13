@@ -44,6 +44,7 @@
   PrintLib
   HiiLib
   MemoryAllocationLib
+  UefiLib
   CustomizedDisplayLib
 
 [Protocols]

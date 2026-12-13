@@ -28,6 +28,80 @@ UINT32  mSetupHorizontalResolution = 0;
 UINT32  mSetupVerticalResolution   = 0;
 
 /**
+  Check whether a character is rendered with a double-width glyph.
+
+  Wide characters (CJK ideographs and full-width forms) occupy two console
+  columns even though they are not preceded by a WIDE_CHAR directive.
+
+  @param[in]  Char  The character to check.
+
+  @retval TRUE   The character occupies two console columns.
+  @retval FALSE  The character occupies one console column.
+**/
+STATIC
+BOOLEAN
+IsWideChar (
+  IN CHAR16  Char
+  )
+{
+  return (BOOLEAN)(
+                   ((Char >= 0x1100) && (Char <= 0x115F)) ||
+                   ((Char >= 0x2E80) && (Char <= 0x303E)) ||
+                   ((Char >= 0x3041) && (Char <= 0x33FF)) ||
+                   ((Char >= 0x3400) && (Char <= 0x4DBF)) ||
+                   ((Char >= 0x4E00) && (Char <= 0x9FFF)) ||
+                   ((Char >= 0xA000) && (Char <= 0xA4CF)) ||
+                   ((Char >= 0xAC00) && (Char <= 0xD7A3)) ||
+                   ((Char >= 0xF900) && (Char <= 0xFAFF)) ||
+                   ((Char >= 0xFE30) && (Char <= 0xFE6F)) ||
+                   ((Char >= 0xFF00) && (Char <= 0xFF60)) ||
+                   ((Char >= 0xFFE0) && (Char <= 0xFFE6))
+                   );
+}
+
+/**
+  Count the number of console columns used by a Unicode string.
+
+  @param  String     String pointer.
+
+  @return Number of columns the string occupies on screen.
+**/
+STATIC
+UINTN
+GetStringColumns (
+  IN CHAR16  *String
+  )
+{
+  UINTN  Index;
+  UINTN  IncrementValue;
+  UINTN  LineWidth;
+
+  Index          = 0;
+  IncrementValue = 1;
+  LineWidth      = 0;
+
+  while (String[Index] != 0) {
+    if (String[Index] == NARROW_CHAR) {
+      Index++;
+      IncrementValue = 1;
+    } else if (String[Index] == WIDE_CHAR) {
+      Index++;
+      IncrementValue = 2;
+    } else {
+      if ((IncrementValue == 1) && IsWideChar (String[Index])) {
+        LineWidth += 2;
+      } else {
+        LineWidth += IncrementValue;
+      }
+
+      Index++;
+    }
+  }
+
+  return LineWidth;
+}
+
+/**
   Prints a unicode string to the default console, at
   the supplied cursor position, using L"%s" format.
 
@@ -64,7 +138,7 @@ PrintStringAt (
     return 0;
   }
 
-  if ((StrLen (String) + Column) > (ScreenWidth - 1)) {
+  if ((GetStringColumns (String) + Column) > (ScreenWidth - 1)) {
     //
     // |      - ScreenWidth -       |
     // ...Column.....................
@@ -148,8 +222,6 @@ GetLineWidth (
   IN EFI_STRING_ID  StringId
   )
 {
-  UINTN       Index;
-  UINTN       IncrementValue;
   EFI_STRING  String;
   UINTN       LineWidth;
 
@@ -157,46 +229,7 @@ GetLineWidth (
   String    = HiiGetString (gStringPackHandle, StringId, NULL);
 
   if (String != NULL) {
-    Index          = 0;
-    IncrementValue = 1;
-
-    do {
-      //
-      // Advance to the null-terminator or to the first width directive
-      //
-      for ( ;
-            (String[Index] != NARROW_CHAR) && (String[Index] != WIDE_CHAR) && (String[Index] != 0);
-            Index++, LineWidth = LineWidth + IncrementValue
-            )
-      {
-      }
-
-      //
-      // We hit the null-terminator, we now have a count
-      //
-      if (String[Index] == 0) {
-        break;
-      }
-
-      //
-      // We encountered a narrow directive - strip it from the size calculation since it doesn't get printed
-      // and also set the flag that determines what we increment by.(if narrow, increment by 1, if wide increment by 2)
-      //
-      if (String[Index] == NARROW_CHAR) {
-        //
-        // Skip to the next character
-        //
-        Index++;
-        IncrementValue = 1;
-      } else {
-        //
-        // Skip to the next character
-        //
-        Index++;
-        IncrementValue = 2;
-      }
-    } while (String[Index] != 0);
-
+    LineWidth = GetStringColumns (String);
     FreePool (String);
   }
 

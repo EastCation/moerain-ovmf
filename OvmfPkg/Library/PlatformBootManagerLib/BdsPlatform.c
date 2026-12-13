@@ -1904,9 +1904,9 @@ PlatformBootManagerUnableToBoot (
   // here to see if it makes sense to request and wait for a keypress.
   //
   if (gST->ConIn != NULL) {
-    AsciiPrint (
-      "%a: No bootable option or device was found.\n"
-      "%a: Press any key to enter the Boot Manager Menu.\n",
+    Print (
+      L"%a: \u672a\u627e\u5230\u53ef\u542f\u52a8\u7684\u9009\u9879\u6216\u8bbe\u5907\u3002\n"
+      L"%a: \u6309\u4efb\u610f\u952e\u8fdb\u5165\u542f\u52a8\u7ba1\u7406\u5668\u83dc\u5355\u3002\n",
       gEfiCallerBaseName,
       gEfiCallerBaseName
       );

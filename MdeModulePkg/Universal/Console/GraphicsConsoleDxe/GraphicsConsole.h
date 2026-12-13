@@ -30,9 +30,11 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 extern EFI_COMPONENT_NAME_PROTOCOL   gGraphicsConsoleComponentName;
 extern EFI_COMPONENT_NAME2_PROTOCOL  gGraphicsConsoleComponentName2;
 extern EFI_DRIVER_BINDING_PROTOCOL   gGraphicsConsoleDriverBinding;
-extern EFI_NARROW_GLYPH              gUsStdNarrowGlyphData[];
+extern EFI_NARROW_GLYPH  gUsStdNarrowGlyphData[];
+extern EFI_WIDE_GLYPH    gMoeRainWideGlyphData[];
 
 extern UINT32  mNarrowFontSize;
+extern UINT32  mMoeRainWideFontSize;
 
 typedef union {
   EFI_NARROW_GLYPH    NarrowGlyph;

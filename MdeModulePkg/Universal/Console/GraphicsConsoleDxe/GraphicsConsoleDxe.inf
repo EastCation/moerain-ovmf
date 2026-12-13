@@ -32,6 +32,7 @@
 [Sources]
   ComponentName.c
   LaffStd.c
+  MoeRainWideFont.c
   GraphicsConsole.c
   GraphicsConsole.h
 

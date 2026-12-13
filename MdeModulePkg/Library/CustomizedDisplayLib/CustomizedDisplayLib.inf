@@ -44,6 +44,7 @@
   DebugLib
   PrintLib
   HiiLib
+  UefiLib
   DevicePathLib
   PcdLib
 

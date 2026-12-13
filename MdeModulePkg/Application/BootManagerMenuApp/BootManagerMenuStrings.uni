@@ -10,15 +10,20 @@
 
 #langdef   en-US "English"
 #langdef   fr-FR "Français"
+#langdef   zh-CN "简体中文"
 
 #string STR_BOOT_POPUP_MENU_TITLE_STRING  #language    en-US    "Please select boot device:"
                                           #language    fr-FR    "Please select boot device:"
+                                          #language    zh-CN    "请选择启动设备："
 
 #string STR_BOOT_POPUP_MENU_HELP1_STRING  #language    en-US    "↑ and ↓ to move selection"
                                           #language    fr-FR    "↑ and ↓ to move selection"
+                                          #language    zh-CN    "↑ 和 ↓ 移动选择"
 
 #string STR_BOOT_POPUP_MENU_HELP2_STRING  #language    en-US    "ENTER to select boot device"
                                           #language    fr-FR    "ENTER to select boot device"
+                                          #language    zh-CN    "Enter 选择启动设备"
 
 #string STR_BOOT_POPUP_MENU_HELP3_STRING  #language    en-US    "ESC to exit"
                                           #language    fr-FR    "ESC to exit"
+                                          #language    zh-CN    "Esc 退出"

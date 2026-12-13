@@ -8,11 +8,13 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 
 **/
 #include "CustomizedDisplayLibInternal.h"
+#include <Library/UefiLib.h>
 
 EFI_SCREEN_DESCRIPTOR  gScreenDimensions;
 CHAR16                 *mLibUnknownString;
 extern EFI_HII_HANDLE  mCDLStringPackHandle;
 CHAR16                 *mSpaceBuffer;
+STATIC CHAR8           mCurrentLibLanguage[64];
 #define SPACE_BUFFER_SIZE  1000
 
 //
@@ -740,18 +742,21 @@ InitializeLibStrings (
   //
   // SpaceBuffer;
   //
-  mSpaceBuffer = AllocatePool ((SPACE_BUFFER_SIZE + 1) * sizeof (CHAR16));
-  ASSERT (mSpaceBuffer != NULL);
-  LibSetUnicodeMem (mSpaceBuffer, SPACE_BUFFER_SIZE, L' ');
-  mSpaceBuffer[SPACE_BUFFER_SIZE] = L'\0';
+  if (mSpaceBuffer == NULL) {
+    mSpaceBuffer = AllocatePool ((SPACE_BUFFER_SIZE + 1) * sizeof (CHAR16));
+    ASSERT (mSpaceBuffer != NULL);
+    LibSetUnicodeMem (mSpaceBuffer, SPACE_BUFFER_SIZE, L' ');
+    mSpaceBuffer[SPACE_BUFFER_SIZE] = L'\0';
+  }
 }
 
 /**
-  Free the HII String.
+  Free the HII strings fetched by InitializeLibStrings ().
 
 **/
+STATIC
 VOID
-FreeLibStrings (
+FreeLibStringTokens (
   VOID
   )
 {
@@ -777,7 +782,76 @@ FreeLibStrings (
   FreePool (gNvUpdateMessage);
   FreePool (gInputErrorMessage);
 
+  gEnterString       = NULL;
+  gEnterCommitString = NULL;
+  gEnterEscapeString = NULL;
+  gEscapeString      = NULL;
+  gMoveHighlight     = NULL;
+  gDecNumericInput   = NULL;
+  gHexNumericInput   = NULL;
+  gToggleCheckBox    = NULL;
+
+  gAreYouSure   = NULL;
+  gYesResponse  = NULL;
+  gNoResponse   = NULL;
+  gPlusString   = NULL;
+  gMinusString  = NULL;
+  gAdjustNumber = NULL;
+  gSaveChanges  = NULL;
+
+  gLibEmptyString = NULL;
+
+  gNvUpdateMessage   = NULL;
+  gInputErrorMessage = NULL;
+}
+
+/**
+  Re-fetch the HII strings if the platform language changed.
+
+  The strings are fetched once from the library constructor, which may run
+  before BdsDxe initializes the PlatformLang variable.  Calling this before
+  drawing a page keeps the footer help text in sync with the UI language.
+
+**/
+VOID
+RefreshLibStrings (
+  VOID
+  )
+{
+  CHAR8  *PlatformLanguage;
+  CHAR8  NewLanguage[64];
+
+  PlatformLanguage = NULL;
+  GetEfiGlobalVariable2 (L"PlatformLang", (VOID **)&PlatformLanguage, NULL);
+  if (PlatformLanguage == NULL) {
+    NewLanguage[0] = '\0';
+  } else {
+    AsciiStrnCpyS (NewLanguage, sizeof (NewLanguage), PlatformLanguage, sizeof (NewLanguage) - 1);
+    FreePool (PlatformLanguage);
+  }
+
+  if (AsciiStrCmp (mCurrentLibLanguage, NewLanguage) == 0) {
+    return;
+  }
+
+  AsciiStrCpyS (mCurrentLibLanguage, sizeof (mCurrentLibLanguage), NewLanguage);
+
+  FreeLibStringTokens ();
+  InitializeLibStrings ();
+}
+
+/**
+  Free the HII String.
+
+**/
+VOID
+FreeLibStrings (
+  VOID
+  )
+{
+  FreeLibStringTokens ();
   FreePool (mSpaceBuffer);
+  mSpaceBuffer = NULL;
 }
 
 /**
@@ -900,7 +974,12 @@ PrintInternal (
         CharWidth = 2;
         break;
       default:
-        PrintWidth += CharWidth;
+        if ((CharWidth == 1) && IsWideGlyphCharacter (Buffer[Index])) {
+          PrintWidth += 2;
+        } else {
+          PrintWidth += CharWidth;
+        }
+
         TotalCount += 1;
         break;
     }
@@ -949,4 +1028,36 @@ PrintAt (
   LengthOfPrinted = PrintInternal (Width, Column, Row, gST->ConOut, Fmt, Args);
   VA_END (Args);
   return LengthOfPrinted;
+}
+
+/**
+  Check whether a character is rendered with a double-width glyph.
+
+  Wide characters (CJK ideographs and full-width forms) occupy two console
+  columns even though they are not preceded by a WIDE_CHAR directive.
+
+  @param[in]  Char  The character to check.
+
+  @retval TRUE   The character occupies two console columns.
+  @retval FALSE  The character occupies one console column.
+**/
+BOOLEAN
+EFIAPI
+IsWideGlyphCharacter (
+  IN CHAR16  Char
+  )
+{
+  return (BOOLEAN)(
+                   ((Char >= 0x1100) && (Char <= 0x115F)) ||
+                   ((Char >= 0x2E80) && (Char <= 0x303E)) ||
+                   ((Char >= 0x3041) && (Char <= 0x33FF)) ||
+                   ((Char >= 0x3400) && (Char <= 0x4DBF)) ||
+                   ((Char >= 0x4E00) && (Char <= 0x9FFF)) ||
+                   ((Char >= 0xA000) && (Char <= 0xA4CF)) ||
+                   ((Char >= 0xAC00) && (Char <= 0xD7A3)) ||
+                   ((Char >= 0xF900) && (Char <= 0xFAFF)) ||
+                   ((Char >= 0xFE30) && (Char <= 0xFE6F)) ||
+                   ((Char >= 0xFF00) && (Char <= 0xFF60)) ||
+                   ((Char >= 0xFFE0) && (Char <= 0xFFE6))
+                   );
 }
