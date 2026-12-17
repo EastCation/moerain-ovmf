@@ -587,6 +587,7 @@ SetBestTextMode (
 
 #ifdef MOERAIN_MODERN
 #include <ModernLogo.h>
+#define MOERAIN_MODERN_LOGO_SCALE_PERCENT  70
 
 STATIC
 VOID
@@ -620,6 +621,7 @@ DrawModernScreen (
   ScreenHeight = Gop->Mode->Info->VerticalResolution;
   // Preserve the 1280x720 canvas aspect ratio. Never stretch the pixel art.
   Width  = MIN (1280, MIN (ScreenWidth, ScreenHeight * 16 / 9));
+  Width  = Width * MOERAIN_MODERN_LOGO_SCALE_PERCENT / 100;
   Height = ARRAY_SIZE (mLogoPixels) * Width / 1280;
   Width  = ARRAY_SIZE (mLogoPixels[0]) * Width / 1280;
   if ((Width == 0) || (Height == 0)) {

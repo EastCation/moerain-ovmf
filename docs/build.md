@@ -44,7 +44,7 @@ where iasl
 
 Logo 显示约 4 秒。此时按 **F2 / Del** 进入设置，按 **Esc** 进入启动菜单，按其他键跳过等待。Modern 版仍使用同一套启动链和变量存储；已有 DUET 的机器按[升级指南](duet-update.md)成对替换文件即可切换版本。
 
-![Modern 单屏版：黑底品牌 Logo，中央显示萌雨社和 MoeRain 固件名称](images/modern-logo.png)
+![Modern 单屏版：缩小后的黑底品牌 Logo，尺寸略大于 Tianocore 默认 Logo](images/modern-logo.png)
 
 [GenModernLogo.py](../MoeRainPkg/Tools/GenModernLogo.py) 使用 Python 标准库将黑底的 1280×720 P6 图片转换为调色板数据（含黑色最多 256 色）。图片在构建时嵌入固件，无需复制到启动盘。
 

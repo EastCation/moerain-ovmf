@@ -4,7 +4,7 @@
 
 [下载 v0.3.0](https://github.com/EastCation/moerain-ovmf/releases/tag/duet-x201i-v0.3.0) · [使用手册](docs/README.md) · [从源码构建](docs/build.md)
 
-另有 **Modern 单屏版**：只显示 `Assets/Firmware Logo.ppm` 中的品牌启动画面，不显示传统双屏硬件检测信息。构建方法见[单屏版说明](docs/build.md#modern-单屏版)。
+另有 [Modern 单屏版](https://github.com/EastCation/moerain-ovmf/releases/tag/duet-x201i-v0.4.1)：只显示 `Assets/Firmware Logo.ppm` 中缩小后的品牌启动画面，不显示传统双屏硬件检测信息。构建方法见[单屏版说明](docs/build.md#modern-单屏版)。
 
 **v0.3.0 修复了 DUET 在操作系统切换虚拟地址后访问 UEFI 变量时的页错误。** 此前 Windows PE 转圈后出现 KMODE 蓝屏的 X201i 已实测恢复启动。已有 DUET 的用户请按[文件升级指南](docs/duet-update.md)更新。
 
