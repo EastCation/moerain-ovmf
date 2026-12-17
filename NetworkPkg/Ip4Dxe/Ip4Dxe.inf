@@ -69,6 +69,7 @@
   NetworkPkg/NetworkPkg.dec
 
 [LibraryClasses]
+  MemoryAllocationLib
   UefiLib
   BaseLib
   UefiBootServicesTableLib

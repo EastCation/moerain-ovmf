@@ -309,6 +309,9 @@ INF  OvmfPkg/QemuRamfbDxe/QemuRamfbDxe.inf
 INF  OvmfPkg/VirtioGpuDxe/VirtioGpu.inf
 INF  OvmfPkg/PlatformDxe/Platform.inf
 INF  MoeRainPkg/BootSplashDxe/MoeRainBootSplash.inf
+!if $(MOERAIN_PVE) == TRUE
+!include MoeRainPkg/UstcIPxe/UstcIPxe.fdf.inc
+!endif
 INF  OvmfPkg/AmdSevDxe/AmdSevDxe.inf
 INF  OvmfPkg/IoMmuDxe/IoMmuDxe.inf
 INF  OvmfPkg/VirtHstiDxe/VirtHstiDxe.inf

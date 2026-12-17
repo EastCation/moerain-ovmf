@@ -1,4 +1,4 @@
-/** @file
+﻿/** @file
   Main file for Help shell level 3 function.
 
   Copyright (c) 2009 - 2018, Intel Corporation. All rights reserved. <BR>
@@ -15,6 +15,83 @@
 #include <Library/HandleParsingLib.h>
 
 #include <Protocol/ShellDynamicCommand.h>
+#include <Library/MoeRainLanguage.h>
+
+// Short descriptions for the command index. Keep the complete man pages
+// available for explicit requests and defer unknown commands to their owner.
+STATIC CONST struct {
+  CONST CHAR16  *Name;
+  CONST CHAR16  *Summary;
+} mChineseIndex[] = {
+  { L"alias",         L"查看、创建或删除命令别名。" },
+  { L"attrib",        L"查看或更改文件和目录属性。" },
+  { L"bcfg",          L"查看或编辑固件启动项和驱动程序加载顺序。" },
+  { L"cd",            L"显示或切换当前目录。" },
+  { L"cls",           L"清屏并可更改控制台颜色。" },
+  { L"comp",          L"比较两个文件的内容。" },
+  { L"connect",       L"将驱动程序连接到控制器。" },
+  { L"cp",            L"复制文件或目录。" },
+  { L"cxl",           L"查看 CXL 设备信息。" },
+  { L"date",          L"查看或设置系统日期。" },
+  { L"dblk",          L"显示块设备中的数据。" },
+  { L"devices",       L"列出由 UEFI 驱动程序管理的设备。" },
+  { L"devtree",       L"显示设备树。" },
+  { L"dh",            L"查看句柄及其支持的协议。" },
+  { L"disconnect",    L"断开驱动程序与控制器的连接。" },
+  { L"dmem",          L"显示内存内容。" },
+  { L"dmpstore",      L"查看、导出、加载或删除 UEFI 变量。" },
+  { L"drivers",       L"列出已加载的 UEFI 驱动程序。" },
+  { L"drvcfg",        L"配置驱动程序。" },
+  { L"drvdiag",       L"运行驱动程序诊断。" },
+  { L"echo",          L"显示消息或控制脚本命令回显。" },
+  { L"edit",          L"编辑文本文件。" },
+  { L"eficompress",   L"使用 EFI 压缩算法压缩文件。" },
+  { L"efidecompress", L"解压 EFI 压缩文件。" },
+  { L"else",          L"指定 if 条件不成立时执行的命令。" },
+  { L"endfor",        L"结束 for 循环。" },
+  { L"endif",         L"结束 if 条件语句。" },
+  { L"exit",          L"退出当前脚本或 Shell。" },
+  { L"for",           L"开始循环。" },
+  { L"getmtc",        L"显示启动服务的单调计数值。" },
+  { L"goto",          L"跳转到脚本中的指定标签。" },
+  { L"help",          L"列出命令或显示指定命令的帮助。" },
+  { L"hexedit",       L"以十六进制编辑文件、内存或磁盘。" },
+  { L"if",            L"根据条件执行命令。" },
+  { L"ifconfig",      L"查看或设置 IPv4 网络参数。" },
+  { L"ifconfig6",     L"查看或设置 IPv6 网络参数。" },
+  { L"load",          L"加载 UEFI 驱动程序。" },
+  { L"loadpcirom",    L"加载 PCI 扩展 ROM 中的驱动程序。" },
+  { L"ls",            L"列出目录内容或文件信息。" },
+  { L"map",           L"显示或设置设备和文件系统映射。" },
+  { L"memmap",        L"显示系统内存映射。" },
+  { L"mkdir",         L"创建目录。" },
+  { L"mm",            L"查看或修改内存、I/O 或 PCI 配置空间。" },
+  { L"mode",          L"查看或设置控制台显示模式。" },
+  { L"mv",            L"移动文件或目录。" },
+  { L"openinfo",      L"显示句柄上已打开的协议信息。" },
+  { L"parse",         L"从标准格式输出文件中提取数据。" },
+  { L"pause",         L"暂停脚本并等待按键。" },
+  { L"pci",           L"显示 PCI 设备及配置信息。" },
+  { L"ping",          L"测试 IPv4 网络连接。" },
+  { L"ping6",         L"测试 IPv6 网络连接。" },
+  { L"reconnect",     L"断开并重新连接控制器。" },
+  { L"reset",         L"重启或关闭系统。" },
+  { L"rm",            L"删除文件或目录。" },
+  { L"sermode",       L"查看或设置串口参数。" },
+  { L"set",           L"查看或修改 Shell 环境变量。" },
+  { L"setsize",       L"设置文件大小。" },
+  { L"setvar",        L"设置 UEFI 变量。" },
+  { L"shift",         L"移动脚本参数的位置。" },
+  { L"smbiosview",    L"查看 SMBIOS 系统信息。" },
+  { L"stall",         L"等待指定的微秒数。" },
+  { L"time",          L"查看或设置系统时间。" },
+  { L"timezone",      L"查看或设置时区。" },
+  { L"touch",         L"将文件时间戳更新为当前时间。" },
+  { L"type",          L"显示文件内容。" },
+  { L"unload",        L"卸载驱动程序。" },
+  { L"ver",           L"显示 UEFI 固件版本。" },
+  { L"vol",           L"查看或修改卷信息。" }
+};
 
 /**
    function to insert string items into a list in the correct alphabetical place
@@ -296,6 +373,8 @@ PrintMatchingHelp (
   CONST CHAR16  *CurrentCommand;
   CHAR16        *SortedCommandList;
   UINTN         SortedCommandListSize;
+  BOOLEAN       ChineseIndex;
+  UINTN         Index;
 
   if (gUnicodeCollation->StriColl (gUnicodeCollation, CommandToGetHelpOn, L"special") == 0) {
     //
@@ -307,6 +386,7 @@ PrintMatchingHelp (
   }
 
   Found                 = FALSE;
+  ChineseIndex          = (BOOLEAN)(PrintCommandText && MoeRainChinese ());
   SortedCommandList     = NULL;
   SortedCommandListSize = 0;
   CopyListOfCommandNames (&SortedCommandList, &SortedCommandListSize, ShellCommandGetCommandList (TRUE));
@@ -330,6 +410,20 @@ PrintMatchingHelp (
       //
       // We have a command to look for help on.
       //
+      if (ChineseIndex) {
+        for (Index = 0; Index < ARRAY_SIZE (mChineseIndex); Index++) {
+          if (StrCmp (CurrentCommand, mChineseIndex[Index].Name) == 0) {
+            ShellPrintHiiDefaultEx (STRING_TOKEN (STR_HELP_COMMAND), gShellLevel3HiiHandle, CurrentCommand, mChineseIndex[Index].Summary);
+            Found = TRUE;
+            break;
+          }
+        }
+
+        if (Index < ARRAY_SIZE (mChineseIndex)) {
+          continue;
+        }
+      }
+
       Status = ShellPrintHelp (CurrentCommand, SectionToGetHelpOn, PrintCommandText);
       if (EFI_ERROR (Status)) {
         //

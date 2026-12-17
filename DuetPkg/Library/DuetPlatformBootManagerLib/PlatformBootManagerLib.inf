@@ -1,0 +1,56 @@
+## @file MoeRain legacy BIOS boot policy
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = DuetPlatformBootManagerLib
+  FILE_GUID = B694B3A3-8058-4486-9F86-59408E5B6A94
+  MODULE_TYPE = DXE_DRIVER
+  LIBRARY_CLASS = PlatformBootManagerLib|DXE_DRIVER
+
+[Sources]
+  BdsPlatform.h
+  BdsPlatform.c
+  LegacyTables.c
+  Extras.c
+
+[Packages]
+  MoeRainPkg/MoeRainPkg.dec
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  DuetPkg/DuetPkg.dec
+  OvmfPkg/OvmfPkg.dec
+  ShellPkg/ShellPkg.dec
+
+[LibraryClasses]
+  UefiBootManagerLib
+  PlatformBootManagerCommonLib
+  UefiBootServicesTableLib
+  DxeServicesTableLib
+  MemoryAllocationLib
+  DevicePathLib
+  DebugLib
+  UefiLib
+  HobLib
+  BaseLib
+  BaseMemoryLib
+
+[Guids]
+  gEfiAcpi20TableGuid
+  gEfiAcpiTableGuid
+  gEfiSmbiosTableGuid
+  gEfiMpsTableGuid
+  gLdrMemoryDescriptorGuid
+  gUiAppFileGuid
+  gUefiShellFileGuid
+  gMoeRainIPxeFileGuid
+  gRootBridgesConnectedEventGroupGuid
+  gEfiEndOfDxeEventGroupGuid
+
+[Protocols]
+  gDuetBootVolumeProtocolGuid
+  gEfiSimpleFileSystemProtocolGuid
+  gEfiFirmwareVolume2ProtocolGuid
+  gMoeRainBootOptionsReadyProtocolGuid
+  gEfiPciRootBridgeIoProtocolGuid
+  gEfiPciIoProtocolGuid

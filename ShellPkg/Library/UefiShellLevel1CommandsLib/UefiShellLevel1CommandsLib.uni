@@ -18,15 +18,21 @@
 /=#
 
 #langdef   en-US "english"
+#langdef zh-CN "简体中文"
 
 #string STR_NO_SCRIPT             #language en-US "The command '%H%s%N' is incorrect outside of a script\r\n"
 #string STR_GEN_PROBLEM           #language en-US "%H%s%N: Unknown flag - '%H%s%N'\r\n"
+                                  #language zh-CN "%H%s%N：未知选项：%H%s%N\r\n"
 #string STR_GEN_PROBLEM_VAL       #language en-US "%H%s%N: Bad value - '%H%s%N' for flag - '%H%s%N'\r\n"
+                                  #language zh-CN "%H%s%N：值 %H%s%N 不适用于选项 %H%s%N。\r\n"
 #string STR_GEN_PROBLEM_SCRIPT    #language en-US "The argument '%B%s%N' is incorrect. Line: %d\r\n"
 #string STR_GEN_INV_VAR           #language en-US "The script's Indexvar '%B%s%N' is incorrect\r\n"
 #string STR_GEN_TOO_FEW           #language en-US "%H%s%N: Too few arguments\r\n"
+                                  #language zh-CN "%H%s%N：参数不足。\r\n"
 #string STR_GEN_TOO_MANY          #language en-US "%H%s%N: Too many arguments\r\n"
+                                  #language zh-CN "%H%s%N：参数过多。\r\n"
 #string STR_GEN_PARAM_INV         #language en-US "%H%s%N: Invalid argument - '%H%s%N'\r\n"
+                                  #language zh-CN "%H%s%N：参数无效：%H%s%N\r\n"
 
 #string STR_TEXT_AFTER_THEN       #language en-US "%H%s%N: Then cannot be followed by anything\r\n"
 #string STR_SYNTAX_AFTER_BAD      #language en-US "%H%s%N: Syntax after '%H%s%N' is incorrect\r\n"

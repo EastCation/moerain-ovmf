@@ -7,6 +7,8 @@ REM
 REM Usage:
 REM   build.bat              Build DEBUG, incremental
 REM   build.bat RELEASE      Build RELEASE
+REM   build.bat DUET         Build the legacy BIOS X64 RELEASE test disk
+REM   build.bat PVE          Build KVM/PVE RELEASE with iPXE and split pflash
 REM   build.bat DEBUG clean  Remove Build\OvmfX64 first
 REM
 REM Optional environment variables:
@@ -30,6 +32,20 @@ set "PLATFORM_DSC=OvmfPkg\OvmfPkgX64.dsc"
 set "TARGET=DEBUG"
 if /I "%~1"=="DEBUG"   set "TARGET=DEBUG"
 if /I "%~1"=="RELEASE" set "TARGET=RELEASE"
+set "OUTPUT_TREE=OvmfX64"
+set "ARTIFACT=OVMF.fd"
+set "BUILD_ARGS=-D FD_SIZE_4MB"
+if /I "%~1"=="PVE" (
+  set "TARGET=RELEASE"
+  set "BUILD_ARGS=-D FD_SIZE_4MB -D MOERAIN_PVE=TRUE -D PVSCSI_ENABLE=TRUE -D MPT_SCSI_ENABLE=TRUE -D LSI_SCSI_ENABLE=TRUE -D TPM2_ENABLE=TRUE -D NETWORK_TLS_ENABLE=TRUE -D NETWORK_IP6_ENABLE=TRUE -D NETWORK_HTTP_BOOT_ENABLE=TRUE"
+)
+if /I "%~1"=="DUET" (
+  set "PLATFORM_DSC=DuetPkg\DuetPkgX64.dsc"
+  set "TARGET=RELEASE"
+  set "OUTPUT_TREE=DuetPkgX64"
+  set "ARTIFACT=MoeRain-Duet.img"
+  set "BUILD_ARGS="
+)
 
 set "CLEAN="
 if /I "%~1"=="clean"   set "CLEAN=clean"
@@ -37,13 +53,13 @@ if /I "%~2"=="clean"   set "CLEAN=clean"
 
 if not defined PYTHON_COMMAND set "PYTHON_COMMAND=python"
 
-set "BUILD_DIR=%WORKSPACE%\Build\OvmfX64\%TARGET%_%TOOLCHAIN%"
+set "BUILD_DIR=%WORKSPACE%\Build\%OUTPUT_TREE%\%TARGET%_%TOOLCHAIN%"
 set "OVMF_FD=%BUILD_DIR%\FV\OVMF.fd"
 
 echo ============================================================
-echo  OVMF build: %ARCH% / %TARGET% / %TOOLCHAIN%
+echo  %OUTPUT_TREE% build: %ARCH% / %TARGET% / %TOOLCHAIN%
 echo  Platform:   %PLATFORM_DSC%
-echo  Output:     %BUILD_DIR%\FV\OVMF.fd
+echo  Output:     %BUILD_DIR%\FV\%ARTIFACT%
 echo ============================================================
 
 REM --- 1. Python -------------------------------------------------------
@@ -81,8 +97,8 @@ if errorlevel 1 (
 )
 
 if /I "%CLEAN%"=="clean" (
-  echo [1/5] Removing "%WORKSPACE%\Build\OvmfX64" ...
-  if exist "%WORKSPACE%\Build\OvmfX64" rmdir /s /q "%WORKSPACE%\Build\OvmfX64"
+  echo [1/5] Removing "%WORKSPACE%\Build\%OUTPUT_TREE%" ...
+  if exist "%WORKSPACE%\Build\%OUTPUT_TREE%" rmdir /s /q "%WORKSPACE%\Build\%OUTPUT_TREE%"
 )
 
 REM --- 4. Python requirements and BaseTools ----------------------------
@@ -112,13 +128,32 @@ call "%WORKSPACE%\edksetup.bat" %TOOLCHAIN%
 if errorlevel 1 goto :fail
 
 REM --- 6. Build --------------------------------------------------------
-findstr /I /C:"MoeRainPkg" "%WORKSPACE%\OvmfPkg\OvmfPkgX64.dsc" "%WORKSPACE%\OvmfPkg\OvmfPkgX64.fdf" >nul 2>&1
-if errorlevel 1 echo WARNING: MoeRainPkg is not referenced by OvmfPkgX64.dsc/.fdf
+REM StrGather reads C sources with Python's default text encoding.
+set "PYTHONUTF8=1"
+if /I "%~1"=="PVE" if not exist "%WORKSPACE%\USTC iPXE\esp.img" (
+  echo Missing USTC iPXE\esp.img
+  goto :fail
+)
+if exist "%WORKSPACE%\USTC iPXE\esp.img" (
+  if not exist "%WORKSPACE%\Build\MoeRain" mkdir "%WORKSPACE%\Build\MoeRain"
+  copy /y "%WORKSPACE%\USTC iPXE\esp.img" "%WORKSPACE%\Build\MoeRain\USTC.img" >nul
+  if errorlevel 1 goto :fail
+  if /I "%~1"=="DUET" set "BUILD_ARGS=-D MOERAIN_IPXE=TRUE"
+)
 
 echo [5/5] Building firmware ...
 REM Use the explicit wrapper: invoking "build" here would re-enter this script.
-call "%WORKSPACE%\BaseTools\BinWrappers\WindowsLike\build.bat" -a %ARCH% -t %TOOLCHAIN% -b %TARGET% -p %PLATFORM_DSC% -D FD_SIZE_4MB
+call "%WORKSPACE%\BaseTools\BinWrappers\WindowsLike\build.bat" -a %ARCH% -t %TOOLCHAIN% -b %TARGET% -p %PLATFORM_DSC% %BUILD_ARGS%
 if errorlevel 1 goto :fail
+
+if "%OUTPUT_TREE%"=="DuetPkgX64" (
+  %PYTHON_COMMAND% "%WORKSPACE%\DuetPkg\MakeImage.py"
+  if errorlevel 1 goto :fail
+  echo BUILD OK: %BUILD_DIR%\FV\%ARTIFACT%
+  popd
+  endlocal
+  exit /b 0
+)
 
 if not exist "%OVMF_FD%" (
   echo ERROR: build completed but "%OVMF_FD%" was not created.
@@ -127,6 +162,13 @@ if not exist "%OVMF_FD%" (
 
 copy /y "%OVMF_FD%" "%WORKSPACE%\OVMF.fd" >nul
 if errorlevel 1 goto :fail
+if /I "%~1"=="PVE" (
+  for %%F in (OVMF.fd OVMF_CODE.fd OVMF_VARS.fd) do (
+    copy /y "%BUILD_DIR%\FV\%%F" "%WORKSPACE%\Build\MoeRain\%%F" >nul
+    if errorlevel 1 goto :fail
+  )
+  echo PVE pflash images: %WORKSPACE%\Build\MoeRain
+)
 
 echo.
 echo BUILD OK: %WORKSPACE%\OVMF.fd

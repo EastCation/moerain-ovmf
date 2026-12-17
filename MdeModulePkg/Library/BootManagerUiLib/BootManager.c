@@ -7,6 +7,7 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 **/
 
 #include "BootManager.h"
+#include <Library/MoeRainBootLabel.h>
 #include <Protocol/LoadedImage.h>
 
 UINT16    mKeyInput;
@@ -626,7 +627,7 @@ UpdateBootManager (
 
     ASSERT (BootOption[Index].Description != NULL);
 
-    Token = HiiSetString (HiiHandle, 0, BootOption[Index].Description, NULL);
+    Token = HiiSetString (HiiHandle, 0, MoeRainBootLabel (BootOption[Index].Description), NULL);
 
     TempStr    = BmDevicePathToStr (BootOption[Index].FilePath);
     TempSize   = StrSize (TempStr);

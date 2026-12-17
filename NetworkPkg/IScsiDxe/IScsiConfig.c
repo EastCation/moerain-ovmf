@@ -1,4 +1,4 @@
-/** @file
+﻿/** @file
   Helper functions for configuring or getting the parameters relating to iSCSI.
 
 Copyright (c) 2004 - 2019, Intel Corporation. All rights reserved.<BR>
@@ -7,6 +7,7 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 **/
 
 #include "IScsiImpl.h"
+#include <Library/MoeRainLanguage.h>
 
 CHAR16                    mVendorStorageName[] = L"ISCSI_CONFIG_IFR_NVDATA";
 ISCSI_FORM_CALLBACK_INFO  *mCallbackInfo       = NULL;
@@ -202,7 +203,7 @@ IScsiParseIsIdFromString (
     UnicodeSPrint (
       PortString,
       (UINTN)ISCSI_NAME_IFR_MAX_SIZE,
-      L"Error! Only last 3 bytes are configurable, please input 6 hex numbers for last 3 bytes only or 12 hex numbers for full SSID!\n"
+      (MoeRainChinese () ? L"只能更改最后 3 字节，请输入末尾 6 位或完整的 12 位十六进制数！\n" : L"Error! Only last 3 bytes are configurable, please input 6 hex numbers for last 3 bytes only or 12 hex numbers for full SSID!\n")
       );
 
     CreatePopUp (
@@ -842,7 +843,7 @@ IScsiConvertIfrNvDataToAttemptConfigData (
       CreatePopUp (
         EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
         &Key,
-        L"Connection Establishing Timeout is less than minimum value 100ms.",
+        (MoeRainChinese () ? L"建立连接的超时时间不能少于 100 毫秒。" : L"Connection Establishing Timeout is less than minimum value 100ms."),
         NULL
         );
 
@@ -863,7 +864,7 @@ IScsiConvertIfrNvDataToAttemptConfigData (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"Gateway address is set but subnet mask is zero.",
+            (MoeRainChinese () ? L"已设置网关地址，但子网掩码为零。" : L"Gateway address is set but subnet mask is zero."),
             NULL
             );
 
@@ -872,7 +873,7 @@ IScsiConvertIfrNvDataToAttemptConfigData (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"Local IP and Gateway are not in the same subnet.",
+            (MoeRainChinese () ? L"本机 IP 地址与网关不在同一子网。" : L"Local IP and Gateway are not in the same subnet."),
             NULL
             );
 
@@ -890,7 +891,7 @@ IScsiConvertIfrNvDataToAttemptConfigData (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"Target IP is invalid!",
+            (MoeRainChinese () ? L"目标 IP 地址无效！" : L"Target IP is invalid!"),
             NULL
             );
           return EFI_INVALID_PARAMETER;
@@ -900,7 +901,7 @@ IScsiConvertIfrNvDataToAttemptConfigData (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"iSCSI target Url should not be NULL!",
+            (MoeRainChinese () ? L"iSCSI 目标 URL 不能为空！" : L"iSCSI target Url should not be NULL!"),
             NULL
             );
           return EFI_INVALID_PARAMETER;
@@ -916,7 +917,7 @@ IScsiConvertIfrNvDataToAttemptConfigData (
         CreatePopUp (
           EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
           &Key,
-          L"iSCSI target name is NULL!",
+          (MoeRainChinese () ? L"iSCSI 目标名称不能为空！" : L"iSCSI target name is NULL!"),
           NULL
           );
         return EFI_INVALID_PARAMETER;
@@ -931,7 +932,7 @@ IScsiConvertIfrNvDataToAttemptConfigData (
         CreatePopUp (
           EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
           &Key,
-          L"CHAP Name or CHAP Secret is invalid!",
+          (MoeRainChinese () ? L"CHAP 名称或密钥无效！" : L"CHAP Name or CHAP Secret is invalid!"),
           NULL
           );
 
@@ -945,7 +946,7 @@ IScsiConvertIfrNvDataToAttemptConfigData (
         CreatePopUp (
           EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
           &Key,
-          L"Reverse CHAP Name or Reverse CHAP Secret is invalid!",
+          (MoeRainChinese () ? L"反向 CHAP 名称或密钥无效！" : L"Reverse CHAP Name or Reverse CHAP Secret is invalid!"),
           NULL
           );
         return EFI_INVALID_PARAMETER;
@@ -974,7 +975,7 @@ IScsiConvertIfrNvDataToAttemptConfigData (
       UnicodeSPrint (
         mPrivate->PortString,
         (UINTN)ISCSI_NAME_IFR_MAX_SIZE,
-        L"Warning! Attempt \"%s\" uses same NIC as Attempt \"%s\".",
+        (MoeRainChinese () ? L"警告：连接「%s」与「%s」使用同一块网卡。" : L"Warning! Attempt \"%s\" uses same NIC as Attempt \"%s\"."),
         AttemptName1,
         AttemptName2
         );
@@ -995,11 +996,11 @@ IScsiConvertIfrNvDataToAttemptConfigData (
   // Update the iSCSI Mode data and record it in attempt help info.
   //
   if (IfrNvData->Enabled == ISCSI_DISABLED) {
-    UnicodeSPrint (IScsiMode, 64, L"Disabled");
+    UnicodeSPrint (IScsiMode, 64, (MoeRainChinese () ? L"禁用" : L"Disabled"));
   } else if (IfrNvData->Enabled == ISCSI_ENABLED) {
-    UnicodeSPrint (IScsiMode, 64, L"Enabled");
+    UnicodeSPrint (IScsiMode, 64, (MoeRainChinese () ? L"启用" : L"Enabled"));
   } else if (IfrNvData->Enabled == ISCSI_ENABLED_FOR_MPIO) {
-    UnicodeSPrint (IScsiMode, 64, L"Enabled for MPIO");
+    UnicodeSPrint (IScsiMode, 64, (MoeRainChinese () ? L"启用多路径 I/O" : L"Enabled for MPIO"));
   }
 
   if (IfrNvData->IpMode == IP_MODE_IP4) {
@@ -1277,7 +1278,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
         UnicodeSPrint (
           mPrivate->PortString,
           (UINTN)ISCSI_NAME_IFR_MAX_SIZE,
-          L"Warning! \"%s\" uses same NIC as Attempt \"%s\".",
+          (MoeRainChinese () ? L"警告：「%s」与连接「%s」使用同一块网卡。" : L"Warning! \"%s\" uses same NIC as Attempt \"%s\"."),
           AttemptName1,
           AttemptName2
           );
@@ -1380,7 +1381,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
       CreatePopUp (
         EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
         &Key,
-        L"The minimum value is 0 and the maximum is 16. 0 means no retry.",
+        (MoeRainChinese () ? L"范围为 0 至 16，0 表示不重试。" : L"The minimum value is 0 and the maximum is 16. 0 means no retry."),
         NULL
         );
       return EFI_INVALID_PARAMETER;
@@ -1400,7 +1401,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
       CreatePopUp (
         EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
         &Key,
-        L"The minimum value is 100 milliseconds and the maximum is 20 seconds.",
+        (MoeRainChinese () ? L"超时时间应为 100 毫秒至 20 秒。" : L"The minimum value is 100 milliseconds and the maximum is 20 seconds."),
         NULL
         );
       return EFI_INVALID_PARAMETER;
@@ -1431,7 +1432,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
       CreatePopUp (
         EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
         &Key,
-        L"Invalid Configuration, Check value of IpMode or Enable DHCP!",
+        (MoeRainChinese () ? L"配置无效，请检查 IP 模式和 DHCP 设置！" : L"Invalid Configuration, Check value of IpMode or Enable DHCP!"),
         NULL
         );
       return EFI_INVALID_PARAMETER;
@@ -1452,7 +1453,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
       CreatePopUp (
         EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
         &Key,
-        L"Invalid Configuration, Check value of IpMode or Target Via DHCP!",
+        (MoeRainChinese () ? L"配置无效，请检查 IP 模式和通过 DHCP 获取目标信息的设置！" : L"Invalid Configuration, Check value of IpMode or Target Via DHCP!"),
         NULL
         );
       return EFI_INVALID_PARAMETER;
@@ -1499,7 +1500,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"Invalid IP address!",
+            (MoeRainChinese () ? L"IP 地址无效！" : L"Invalid IP address!"),
             NULL
             );
           return EFI_INVALID_PARAMETER;
@@ -1510,7 +1511,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
         CreatePopUp (
           EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
           &Key,
-          L"Invalid Configuration, Check value of IpMode or Enable DHCP!",
+          (MoeRainChinese () ? L"配置无效，请检查 IP 模式和 DHCP 设置！" : L"Invalid Configuration, Check value of IpMode or Enable DHCP!"),
           NULL
           );
         return EFI_INVALID_PARAMETER;
@@ -1522,7 +1523,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"Invalid Subnet Mask!",
+            (MoeRainChinese () ? L"子网掩码无效！" : L"Invalid Subnet Mask!"),
             NULL
             );
           return EFI_INVALID_PARAMETER;
@@ -1533,7 +1534,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
         CreatePopUp (
           EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
           &Key,
-          L"Invalid Configuration, Check value of IpMode or Enable DHCP!",
+          (MoeRainChinese () ? L"配置无效，请检查 IP 模式和 DHCP 设置！" : L"Invalid Configuration, Check value of IpMode or Enable DHCP!"),
           NULL
           );
         return EFI_INVALID_PARAMETER;
@@ -1548,7 +1549,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"Invalid Gateway!",
+            (MoeRainChinese () ? L"网关无效！" : L"Invalid Gateway!"),
             NULL
             );
           return EFI_INVALID_PARAMETER;
@@ -1559,7 +1560,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
         CreatePopUp (
           EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
           &Key,
-          L"Invalid Configuration, Check value of IpMode or Enable DHCP!",
+          (MoeRainChinese () ? L"配置无效，请检查 IP 模式和 DHCP 设置！" : L"Invalid Configuration, Check value of IpMode or Enable DHCP!"),
           NULL
           );
         return EFI_INVALID_PARAMETER;
@@ -1572,7 +1573,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"Invalid iSCSI Name!",
+            (MoeRainChinese () ? L"iSCSI 名称无效！" : L"Invalid iSCSI Name!"),
             NULL
             );
         } else {
@@ -1584,7 +1585,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
             CreatePopUp (
               EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
               &Key,
-              L"iSCSI target name is NULL!",
+              (MoeRainChinese () ? L"iSCSI 目标名称不能为空！" : L"iSCSI target name is NULL!"),
               NULL
               );
             return EFI_INVALID_PARAMETER;
@@ -1594,7 +1595,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
         CreatePopUp (
           EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
           &Key,
-          L"Invalid Configuration, Check value of IpMode or Target Via DHCP!",
+          (MoeRainChinese () ? L"配置无效，请检查 IP 模式和通过 DHCP 获取目标信息的设置！" : L"Invalid Configuration, Check value of IpMode or Target Via DHCP!"),
           NULL
           );
         return EFI_INVALID_PARAMETER;
@@ -1615,7 +1616,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
         CreatePopUp (
           EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
           &Key,
-          L"Invalid Configuration, Check value of IpMode or Target Via DHCP!",
+          (MoeRainChinese () ? L"配置无效，请检查 IP 模式和通过 DHCP 获取目标信息的设置！" : L"Invalid Configuration, Check value of IpMode or Target Via DHCP!"),
           NULL
           );
         return EFI_INVALID_PARAMETER;
@@ -1631,7 +1632,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"Invalid LUN string, Examples are: 4752-3A4F-6b7e-2F99, 6734-9-156f-127, 4186-9!",
+            (MoeRainChinese () ? L"LUN 字符串无效！示例：4752-3A4F-6b7e-2F99、6734-9-156f-127、4186-9。" : L"Invalid LUN string, Examples are: 4752-3A4F-6b7e-2F99, 6734-9-156f-127, 4186-9!"),
             NULL
             );
         } else {
@@ -1641,7 +1642,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
         CreatePopUp (
           EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
           &Key,
-          L"Invalid Configuration, Check value of IpMode or Target Via DHCP!",
+          (MoeRainChinese () ? L"配置无效，请检查 IP 模式和通过 DHCP 获取目标信息的设置！" : L"Invalid Configuration, Check value of IpMode or Target Via DHCP!"),
           NULL
           );
         return EFI_INVALID_PARAMETER;
@@ -1659,7 +1660,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
             CreatePopUp (
               EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
               &Key,
-              L"CHAP Name is invalid!",
+              (MoeRainChinese () ? L"CHAP 名称无效！" : L"CHAP Name is invalid!"),
               NULL
               );
             return EFI_INVALID_PARAMETER;
@@ -1669,7 +1670,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
         CreatePopUp (
           EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
           &Key,
-          L"Invalid Configuration, Check value of AuthenticationType!",
+          (MoeRainChinese () ? L"配置无效，请检查身份验证类型！" : L"Invalid Configuration, Check value of AuthenticationType!"),
           NULL
           );
         return EFI_INVALID_PARAMETER;
@@ -1688,7 +1689,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
             CreatePopUp (
               EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
               &Key,
-              L"The Chap Secret minimum length is 12 bytes and the maximum length is 16 bytes.",
+              (MoeRainChinese () ? L"CHAP 密钥长度应为 12 至 16 字节。" : L"The Chap Secret minimum length is 12 bytes and the maximum length is 16 bytes."),
               NULL
               );
             return EFI_INVALID_PARAMETER;
@@ -1698,7 +1699,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
         CreatePopUp (
           EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
           &Key,
-          L"Invalid Configuration, Check value of AuthenticationType!",
+          (MoeRainChinese () ? L"配置无效，请检查身份验证类型！" : L"Invalid Configuration, Check value of AuthenticationType!"),
           NULL
           );
         return EFI_INVALID_PARAMETER;
@@ -1715,7 +1716,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
             CreatePopUp (
               EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
               &Key,
-              L"Reverse CHAP Name is invalid!",
+              (MoeRainChinese () ? L"反向 CHAP 名称无效！" : L"Reverse CHAP Name is invalid!"),
               NULL
               );
             return EFI_INVALID_PARAMETER;
@@ -1725,7 +1726,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
         CreatePopUp (
           EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
           &Key,
-          L"Invalid Configuration, Check value of AuthenticationType or Chap Type!",
+          (MoeRainChinese () ? L"配置无效，请检查身份验证类型或 CHAP 类型！" : L"Invalid Configuration, Check value of AuthenticationType or Chap Type!"),
           NULL
           );
         return EFI_INVALID_PARAMETER;
@@ -1744,7 +1745,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
             CreatePopUp (
               EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
               &Key,
-              L"The Reverse CHAP Secret minimum length is 12 bytes and the maximum length is 16 bytes.",
+              (MoeRainChinese () ? L"反向 CHAP 密钥长度应为 12 至 16 字节。" : L"The Reverse CHAP Secret minimum length is 12 bytes and the maximum length is 16 bytes."),
               NULL
               );
             return EFI_INVALID_PARAMETER;
@@ -1754,7 +1755,7 @@ IScsiConvertlfrNvDataToAttemptConfigDataByKeyword (
         CreatePopUp (
           EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
           &Key,
-          L"Invalid Configuration, Check value of AuthenticationType or Chap Type!",
+          (MoeRainChinese () ? L"配置无效，请检查身份验证类型或 CHAP 类型！" : L"Invalid Configuration, Check value of AuthenticationType or Chap Type!"),
           NULL
           );
         return EFI_INVALID_PARAMETER;
@@ -2134,7 +2135,7 @@ IScsiConfigAddAttemptsByKeywords (
     // Configure the iSCSI Mode and IpMode to default.
     // Add Attempt Help Info.
     //
-    UnicodeSPrint (IScsiMode, 64, L"Disabled");
+    UnicodeSPrint (IScsiMode, 64, (MoeRainChinese () ? L"禁用" : L"Disabled"));
     UnicodeSPrint (IpMode, 64, L"IP4");
     UnicodeSPrint (
       mPrivate->PortString,
@@ -2815,7 +2816,7 @@ IScsiConfigProcessDefault (
       CreatePopUp (
         EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
         &Key,
-        L"Can not create more attempts, Please configure the PcdMaxIScsiAttemptNumber if needed!",
+        (MoeRainChinese () ? L"连接数已达上限，请调整 PcdMaxIScsiAttemptNumber。" : L"Can not create more attempts, Please configure the PcdMaxIScsiAttemptNumber if needed!"),
         NULL
         );
       return EFI_UNSUPPORTED;
@@ -3215,7 +3216,7 @@ IScsiFormRouteConfig (
       CreatePopUp (
         EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
         &Key,
-        L"Invalid iSCSI Name!",
+        (MoeRainChinese () ? L"iSCSI 名称无效！" : L"Invalid iSCSI Name!"),
         NULL
         );
       goto Exit;
@@ -3232,7 +3233,7 @@ IScsiFormRouteConfig (
         CreatePopUp (
           EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
           &Key,
-          L"Error: please configure iSCSI initiator name first!",
+          (MoeRainChinese () ? L"请先配置 iSCSI 发起端名称！" : L"Error: please configure iSCSI initiator name first!"),
           NULL
           );
         goto Exit;
@@ -3247,7 +3248,7 @@ IScsiFormRouteConfig (
         CreatePopUp (
           EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
           &Key,
-          L"Error: The add attempt list is invalid",
+          (MoeRainChinese () ? L"要添加的连接列表无效。" : L"Error: The add attempt list is invalid"),
           NULL
           );
         goto Exit;
@@ -3269,7 +3270,7 @@ IScsiFormRouteConfig (
         CreatePopUp (
           EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
           &Key,
-          L"Error: The delete attempt list is invalid",
+          (MoeRainChinese () ? L"要删除的连接列表无效。" : L"Error: The delete attempt list is invalid"),
           NULL
           );
         goto Exit;
@@ -3305,7 +3306,7 @@ IScsiFormRouteConfig (
         CreatePopUp (
           EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
           &Key,
-          L"Error: The new attempt order list is invalid",
+          (MoeRainChinese () ? L"新的连接顺序无效。" : L"Error: The new attempt order list is invalid"),
           NULL
           );
         goto Exit;
@@ -3518,7 +3519,7 @@ IScsiFormCallback (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"Error: please configure iSCSI initiator name first!",
+            (MoeRainChinese () ? L"请先配置 iSCSI 发起端名称！" : L"Error: please configure iSCSI initiator name first!"),
             NULL
             );
           break;
@@ -3563,7 +3564,7 @@ IScsiFormCallback (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"Invalid iSCSI Name!",
+            (MoeRainChinese () ? L"iSCSI 名称无效！" : L"Invalid iSCSI Name!"),
             NULL
             );
         }
@@ -3641,7 +3642,7 @@ IScsiFormCallback (
               CreatePopUp (
                 EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
                 &Key,
-                L"Current NIC doesn't Support IPv6!",
+                (MoeRainChinese () ? L"当前网卡不支持 IPv6！" : L"Current NIC doesn't Support IPv6!"),
                 NULL
                 );
             }
@@ -3671,7 +3672,7 @@ IScsiFormCallback (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"Invalid IP address!",
+            (MoeRainChinese () ? L"IP 地址无效！" : L"Invalid IP address!"),
             NULL
             );
 
@@ -3688,7 +3689,7 @@ IScsiFormCallback (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"Invalid Subnet Mask!",
+            (MoeRainChinese () ? L"子网掩码无效！" : L"Invalid Subnet Mask!"),
             NULL
             );
 
@@ -3709,7 +3710,7 @@ IScsiFormCallback (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"Invalid Gateway!",
+            (MoeRainChinese () ? L"网关无效！" : L"Invalid Gateway!"),
             NULL
             );
           Status = EFI_INVALID_PARAMETER;
@@ -3743,7 +3744,7 @@ IScsiFormCallback (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"Invalid iSCSI Name!",
+            (MoeRainChinese () ? L"iSCSI 名称无效！" : L"Invalid iSCSI Name!"),
             NULL
             );
         } else {
@@ -3766,7 +3767,7 @@ IScsiFormCallback (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"Invalid LUN string!",
+            (MoeRainChinese () ? L"LUN 字符串无效！" : L"Invalid LUN string!"),
             NULL
             );
         } else {

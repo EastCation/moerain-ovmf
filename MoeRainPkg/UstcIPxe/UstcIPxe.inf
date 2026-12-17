@@ -1,0 +1,32 @@
+## @file USTC iPXE boot disk launcher
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = UstcIPxe
+  FILE_GUID = 428360A9-FB6C-4D71-9127-9BCB88B308CA
+  MODULE_TYPE = UEFI_APPLICATION
+  ENTRY_POINT = UefiMain
+
+[Sources]
+  UstcIPxe.c
+
+[Packages]
+  MdeModulePkg/MdeModulePkg.dec
+  MdePkg/MdePkg.dec
+
+[LibraryClasses]
+  UefiLib
+  UefiApplicationEntryPoint
+  UefiBootServicesTableLib
+  DevicePathLib
+  DxeServicesLib
+  MemoryAllocationLib
+  StackCheckLib
+
+[Protocols]
+  gEfiRamDiskProtocolGuid
+  gEfiSimpleFileSystemProtocolGuid
+
+[Guids]
+  gEfiVirtualDiskGuid

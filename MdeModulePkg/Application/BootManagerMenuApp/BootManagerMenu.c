@@ -7,6 +7,7 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 **/
 
 #include "BootManagerMenu.h"
+#include <Library/MoeRainBootLabel.h>
 
 EFI_HII_HANDLE  gStringPackHandle;
 
@@ -427,7 +428,7 @@ InitializeBootMenuData (
     BootMenuData->PtrTokens[StrIndex++] = HiiSetString (
                                             gStringPackHandle,
                                             0,
-                                            BootOption[Index].Description,
+                                            MoeRainBootLabel (BootOption[Index].Description),
                                             NULL
                                             );
   }

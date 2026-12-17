@@ -39,6 +39,30 @@ TEXT_FILES = [
     "MdeModulePkg/Universal/DriverHealthManagerDxe/DriverHealthManagerStrings.uni",
     "MdeModulePkg/Universal/Disk/RamDiskDxe/RamDiskHiiStrings.uni",
     "OvmfPkg/PlatformDxe/Platform.uni",
+    "ShellPkg/Application/Shell/Shell.uni",
+    "ShellPkg/Library/UefiShellLevel1CommandsLib/UefiShellLevel1CommandsLib.uni",
+    "ShellPkg/Library/UefiShellLevel2CommandsLib/UefiShellLevel2CommandsLib.uni",
+    "ShellPkg/Library/UefiShellLevel3CommandsLib/UefiShellLevel3CommandsLib.uni",
+    "ShellPkg/Library/UefiShellLevel3CommandsLib/Help.c",
+    "MoeRainPkg/UstcIPxe/UstcIPxe.c",
+    "MdeModulePkg/Include/Library/MoeRainBootLabel.h",
+]
+
+# DUET's first-stage volume has a fixed upper bound below the page tables.
+# Only the PVE build contains the network and TPM setup forms.
+PVE_FILES = [
+    "NetworkPkg/Ip4Dxe/Ip4Config2Nv.c",
+    "NetworkPkg/Ip6Dxe/Ip6ConfigNv.c",
+    "NetworkPkg/IScsiDxe/IScsiConfig.c",
+    "NetworkPkg/HttpBootDxe/HttpBootConfig.c",
+    "NetworkPkg/VlanConfigDxe/VlanConfigImpl.c",
+    "SecurityPkg/Tcg/Tcg2Config/Tcg2ConfigStrings.uni",
+    "NetworkPkg/HttpBootDxe/HttpBootConfigStrings.uni",
+    "NetworkPkg/Ip4Dxe/Ip4DxeStrings.uni",
+    "NetworkPkg/Ip6Dxe/Ip6DxeStrings.uni",
+    "NetworkPkg/IScsiDxe/IScsiConfigStrings.uni",
+    "NetworkPkg/TlsAuthConfigDxe/TlsAuthConfigDxeStrings.uni",
+    "NetworkPkg/VlanConfigDxe/VlanConfigStrings.uni",
 ]
 
 # Full-width / CJK punctuation used by the UI even when a file does not
@@ -99,7 +123,7 @@ def used_chars(paths):
     chars = set()
     for relative in paths:
         path = os.path.join(REPO_ROOT, relative)
-        with open(path, "r", encoding="utf-8") as text_file:
+        with open(path, "r", encoding="utf-8-sig") as text_file:
             for char in text_file.read():
                 if ord(char) > NARROW_ASCII_MAX:
                     chars.add(char)
@@ -157,7 +181,8 @@ def main():
     chars = set(COMMON_CHARS)
     chars.update(EXTRA_CHARS)
     chars.update(used_chars(TEXT_FILES))
-    chars = sorted(ch for ch in chars if not is_narrow_char(ch))
+    pve_only = used_chars(PVE_FILES) - chars
+    chars = sorted(ch for ch in chars | pve_only if not is_narrow_char(ch))
 
     missing = [ch for ch in chars if ord(ch) not in unifont]
     if missing:
@@ -183,13 +208,19 @@ def main():
         "EFI_WIDE_GLYPH  gMoeRainWideGlyphData[] = {",
     ]
 
+    guarded = False
     for char in chars:
+        if (char in pve_only) != guarded:
+            guarded = not guarded
+            lines.append("#ifndef MOERAIN_DUET" if guarded else "#endif")
         column1, column2 = glyph_bytes(unifont[ord(char)], char)
         lines.append(
             "  { 0x%04X, 0x00, { %s }, { %s }, { 0x00, 0x00, 0x00 } },"
             % (ord(char), format_array(column1), format_array(column2))
         )
 
+    if guarded:
+        lines.append("#endif")
     lines.append("};")
     lines.append("")
     lines.append(

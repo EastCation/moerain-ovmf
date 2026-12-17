@@ -1,4 +1,4 @@
-/** @file
+﻿/** @file
   Helper functions for configuring or getting the parameters relating to Ip4.
 
 Copyright (c) 2015 - 2018, Intel Corporation. All rights reserved.<BR>
@@ -7,6 +7,7 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 **/
 
 #include "Ip4Impl.h"
+#include <Library/MoeRainLanguage.h>
 
 CHAR16  mIp4Config2StorageName[] = L"IP4_CONFIG2_IFR_NVDATA";
 
@@ -597,7 +598,7 @@ Ip4Config2ConvertIfrNvDataToConfigNvData (
 
     Status = Ip4Config2StrToIp (IfrFormNvData->SubnetMask, &SubnetMask.v4);
     if (EFI_ERROR (Status) || ((SubnetMask.Addr[0] != 0) && (GetSubnetMaskPrefixLength (&SubnetMask.v4) == 0))) {
-      CreatePopUp (EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE, &Key, L"Invalid Subnet Mask!", NULL);
+      CreatePopUp (EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE, &Key, (MoeRainChinese () ? L"子网掩码无效！" : L"Invalid Subnet Mask!"), NULL);
       return EFI_INVALID_PARAMETER;
     }
 
@@ -606,7 +607,7 @@ Ip4Config2ConvertIfrNvDataToConfigNvData (
         ((SubnetMask.Addr[0] != 0) && !NetIp4IsUnicast (NTOHL (StationAddress.Addr[0]), NTOHL (SubnetMask.Addr[0]))) ||
         !Ip4StationAddressValid (NTOHL (StationAddress.Addr[0]), NTOHL (SubnetMask.Addr[0])))
     {
-      CreatePopUp (EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE, &Key, L"Invalid IP address!", NULL);
+      CreatePopUp (EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE, &Key, (MoeRainChinese () ? L"IP 地址无效！" : L"Invalid IP address!"), NULL);
       return EFI_INVALID_PARAMETER;
     }
 
@@ -614,7 +615,7 @@ Ip4Config2ConvertIfrNvDataToConfigNvData (
     if (EFI_ERROR (Status) ||
         ((Gateway.Addr[0] != 0) && (SubnetMask.Addr[0] != 0) && !NetIp4IsUnicast (NTOHL (Gateway.Addr[0]), NTOHL (SubnetMask.Addr[0]))))
     {
-      CreatePopUp (EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE, &Key, L"Invalid Gateway!", NULL);
+      CreatePopUp (EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE, &Key, (MoeRainChinese () ? L"网关无效！" : L"Invalid Gateway!"), NULL);
       return EFI_INVALID_PARAMETER;
     }
 
@@ -623,14 +624,14 @@ Ip4Config2ConvertIfrNvDataToConfigNvData (
       for (Index = 0; Index < DnsCount; Index++) {
         CopyMem (&Ip, &DnsAddress[Index], sizeof (IP4_ADDR));
         if (IP4_IS_UNSPECIFIED (NTOHL (Ip)) || IP4_IS_LOCAL_BROADCAST (NTOHL (Ip))) {
-          CreatePopUp (EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE, &Key, L"Invalid Dns Server!", NULL);
+          CreatePopUp (EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE, &Key, (MoeRainChinese () ? L"DNS 服务器地址无效！" : L"Invalid Dns Server!"), NULL);
           FreePool (DnsAddress);
           return EFI_INVALID_PARAMETER;
         }
       }
     } else {
       if (EFI_ERROR (Status)) {
-        CreatePopUp (EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE, &Key, L"Invalid Dns Server!", NULL);
+        CreatePopUp (EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE, &Key, (MoeRainChinese () ? L"DNS 服务器地址无效！" : L"Invalid Dns Server!"), NULL);
       }
     }
 
@@ -1145,7 +1146,7 @@ Ip4FormCallback (
       case KEY_LOCAL_IP:
         Status = Ip4Config2StrToIp (IfrFormNvData->StationAddress, &StationAddress.v4);
         if (EFI_ERROR (Status) || IP4_IS_UNSPECIFIED (NTOHL (StationAddress.Addr[0])) || IP4_IS_LOCAL_BROADCAST (NTOHL (StationAddress.Addr[0]))) {
-          CreatePopUp (EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE, &Key, L"Invalid IP address!", NULL);
+          CreatePopUp (EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE, &Key, (MoeRainChinese () ? L"IP 地址无效！" : L"Invalid IP address!"), NULL);
           Status = EFI_INVALID_PARAMETER;
         }
 
@@ -1154,7 +1155,7 @@ Ip4FormCallback (
       case KEY_SUBNET_MASK:
         Status = Ip4Config2StrToIp (IfrFormNvData->SubnetMask, &SubnetMask.v4);
         if (EFI_ERROR (Status) || ((SubnetMask.Addr[0] != 0) && (GetSubnetMaskPrefixLength (&SubnetMask.v4) == 0))) {
-          CreatePopUp (EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE, &Key, L"Invalid Subnet Mask!", NULL);
+          CreatePopUp (EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE, &Key, (MoeRainChinese () ? L"子网掩码无效！" : L"Invalid Subnet Mask!"), NULL);
           Status = EFI_INVALID_PARAMETER;
         }
 
@@ -1163,7 +1164,7 @@ Ip4FormCallback (
       case KEY_GATE_WAY:
         Status = Ip4Config2StrToIp (IfrFormNvData->GatewayAddress, &Gateway.v4);
         if (EFI_ERROR (Status) || IP4_IS_LOCAL_BROADCAST (NTOHL (Gateway.Addr[0]))) {
-          CreatePopUp (EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE, &Key, L"Invalid Gateway!", NULL);
+          CreatePopUp (EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE, &Key, (MoeRainChinese () ? L"网关无效！" : L"Invalid Gateway!"), NULL);
           Status = EFI_INVALID_PARAMETER;
         }
 
@@ -1175,14 +1176,14 @@ Ip4FormCallback (
           for (Index = 0; Index < DnsCount; Index++) {
             CopyMem (&Ip, &DnsAddress[Index], sizeof (IP4_ADDR));
             if (IP4_IS_UNSPECIFIED (NTOHL (Ip)) || IP4_IS_LOCAL_BROADCAST (NTOHL (Ip))) {
-              CreatePopUp (EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE, &Key, L"Invalid Dns Server!", NULL);
+              CreatePopUp (EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE, &Key, (MoeRainChinese () ? L"DNS 服务器地址无效！" : L"Invalid Dns Server!"), NULL);
               Status = EFI_INVALID_PARAMETER;
               break;
             }
           }
         } else {
           if (EFI_ERROR (Status)) {
-            CreatePopUp (EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE, &Key, L"Invalid Dns Server!", NULL);
+            CreatePopUp (EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE, &Key, (MoeRainChinese () ? L"DNS 服务器地址无效！" : L"Invalid Dns Server!"), NULL);
           }
         }
 

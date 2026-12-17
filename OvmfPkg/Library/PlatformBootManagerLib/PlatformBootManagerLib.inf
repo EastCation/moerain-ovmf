@@ -27,6 +27,7 @@
   BdsPlatform.h
 
 [Packages]
+  MoeRainPkg/MoeRainPkg.dec
   MdePkg/MdePkg.dec
   MdeModulePkg/MdeModulePkg.dec
   SourceLevelDebugPkg/SourceLevelDebugPkg.dec
@@ -75,6 +76,7 @@
   gEfiMdePkgTokenSpaceGuid.PcdFSBClock
 
 [Protocols]
+  gMoeRainBootOptionsReadyProtocolGuid
   gEfiDecompressProtocolGuid
   gEfiPciRootBridgeIoProtocolGuid
   gVirtioDeviceProtocolGuid
@@ -88,5 +90,6 @@
   gEfiGlobalVariableGuid
   gRootBridgesConnectedEventGroupGuid
   gUefiShellFileGuid
+  gMoeRainIPxeFileGuid
   gGrubFileGuid
   gUiAppFileGuid

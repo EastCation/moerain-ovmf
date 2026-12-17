@@ -7,6 +7,9 @@
 **/
 
 #include "BdsPlatform.h"
+
+extern EFI_GUID  gMoeRainIPxeFileGuid;
+extern EFI_GUID  gMoeRainBootOptionsReadyProtocolGuid;
 #include <Guid/RootBridgesConnectedEventGroup.h>
 #include <Guid/SerialPortLibVendor.h>
 #include <Protocol/FirmwareVolume2.h>
@@ -338,6 +341,16 @@ PlatformBootManagerBeforeConsole (
     LOAD_OPTION_ACTIVE | LOAD_OPTION_CATEGORY_APP,
     FirmwareSetupEnabled
     );
+
+  // Register only if the application is present in this firmware volume.
+  if (!FeaturePcdGet (PcdBootRestrictToFirmware)) {
+    PlatformRegisterFvBootOption (
+      &gMoeRainIPxeFileGuid,
+      L"USTC iPXE Network Boot",
+      LOAD_OPTION_ACTIVE | LOAD_OPTION_CATEGORY_APP,
+      TRUE
+      );
+  }
 
   if (!FeaturePcdGet (PcdBootRestrictToFirmware)) {
     PlatformRegisterOptionsAndKeys ();
@@ -1712,6 +1725,11 @@ PlatformBootManagerAfterConsole (
 
   RemoveStaleFvFileOptions ();
   SetBootOrderFromQemu ();
+
+  EFI_HANDLE  ReadyHandle = NULL;
+  if (!EFI_ERROR (gBS->InstallProtocolInterface (&ReadyHandle, &gMoeRainBootOptionsReadyProtocolGuid, EFI_NATIVE_INTERFACE, NULL))) {
+    gDS->Dispatch ();
+  }
 
   PlatformBmPrintScRegisterHandler ();
 }

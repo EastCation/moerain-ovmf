@@ -7,29 +7,48 @@
 // **/
 
 #langdef en-US "English"
+#langdef zh-CN "简体中文"
 
 #string STR_TLS_AUTH_CONFIG_TITLE                    #language en-US "TLS Auth Configuration"
+                                                     #language zh-CN "TLS 身份验证配置"
 #string STR_TLS_AUTH_CONFIG_HELP                     #language en-US "Press <Enter> to select TLS Auth Configuration."
+                                                     #language zh-CN "按回车键配置 TLS 身份验证。"
 
 #string STR_TLS_AUTH_CONFIG_SERVER_CA              #language en-US "Server CA Configuration"
+                                                   #language zh-CN "服务器 CA 配置"
 #string STR_TLS_AUTH_CONFIG_SERVER_CA_HELP         #language en-US "Press <Enter> to configure Server CA."
+                                                   #language zh-CN "按回车键配置服务器 CA。"
 #string STR_TLS_AUTH_CONFIG_CLIENT_CERT            #language en-US "Client Cert Configuration"
+                                                   #language zh-CN "客户端证书配置"
 #string STR_TLS_AUTH_CONFIG_CLIENT_CERT_HELP       #language en-US "Client cert configuration is unsupported currently."
+                                                   #language zh-CN "暂不支持配置客户端证书。"
 
 #string STR_TLS_AUTH_CONFIG_ENROLL_CERT              #language en-US "Enroll Cert"
+                                                     #language zh-CN "导入证书"
 #string STR_TLS_AUTH_CONFIG_ENROLL_CERT_HELP         #language en-US "Press <Enter> to enroll cert."
+                                                     #language zh-CN "按回车键导入证书。"
 #string STR_TLS_AUTH_CONFIG_DELETE_CERT              #language en-US "Delete Cert"
+                                                     #language zh-CN "删除证书"
 #string STR_TLS_AUTH_CONFIG_DELETE_CERT_HELP         #language en-US "Press <Enter> to delete cert."
+                                                     #language zh-CN "按回车键删除证书。"
 
 #string STR_TLS_AUTH_CONFIG_ADD_CERT_FILE            #language en-US "Enroll Cert Using File"
+                                                     #language zh-CN "从文件导入证书"
 
 #string STR_TLS_AUTH_CONFIG_CERT_GUID                #language en-US "Cert GUID"
+                                                     #language zh-CN "证书 GUID"
 #string STR_TLS_AUTH_CONFIG_CERT_GUID_HELP           #language en-US "Input digit character in 11111111-2222-3333-4444-1234567890ab format."
+                                                     #language zh-CN "请输入如下格式的 GUID：11111111-2222-3333-4444-1234567890ab。"
 #string STR_TLS_AUTH_CONFIG_SAVE_AND_EXIT            #language en-US "Commit Changes and Exit"
+                                                     #language zh-CN "提交更改并退出"
 #string STR_TLS_AUTH_CONFIG_NO_SAVE_AND_EXIT         #language en-US "Discard Changes and Exit"
+                                                     #language zh-CN "放弃更改并退出"
 
 #string STR_TLS_AUTH_ENROLL_CERT_FAILURE             #language en-US "Enroll Cert Failure!"
+                                                     #language zh-CN "证书导入失败！"
 
 #string STR_CERT_TYPE_PCKS_GUID                      #language en-US "GUID for CERT"
+                                                     #language zh-CN "证书 GUID"
 
 #string STR_NULL                                     #language en-US ""
+                                                     #language zh-CN ""

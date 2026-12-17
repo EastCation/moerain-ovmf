@@ -1,4 +1,4 @@
-/** @file
+﻿/** @file
   Helper functions for configuring or getting the parameters relating to HTTP Boot.
 
 Copyright (c) 2016 - 2018, Intel Corporation. All rights reserved.<BR>
@@ -7,6 +7,7 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 **/
 
 #include "HttpBootDxe.h"
+#include <Library/MoeRainLanguage.h>
 #include <Library/UefiBootManagerLib.h>
 
 CHAR16  mHttpBootConfigStorageName[] = L"HTTP_BOOT_CONFIG_IFR_NVDATA";
@@ -557,8 +558,8 @@ HttpBootFormCallback (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"ERROR: Unsupported URI!",
-            L"Only supports HTTP and HTTPS",
+            (MoeRainChinese () ? L"错误：不支持此 URI！" : L"ERROR: Unsupported URI!"),
+            (MoeRainChinese () ? L"仅支持 HTTP 和 HTTPS" : L"Only supports HTTP and HTTPS"),
             NULL
             );
         } else if (Status == EFI_ACCESS_DENIED) {
@@ -567,8 +568,8 @@ HttpBootFormCallback (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"ERROR: Unsupported URI!",
-            L"HTTP is disabled",
+            (MoeRainChinese () ? L"错误：不支持此 URI！" : L"ERROR: Unsupported URI!"),
+            (MoeRainChinese () ? L"HTTP 已禁用" : L"HTTP is disabled"),
             NULL
             );
         }

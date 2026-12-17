@@ -1,4 +1,4 @@
-/** @file
+﻿/** @file
   HII Config Access protocol implementation of VLAN configuration module.
 
 Copyright (c) 2009 - 2018, Intel Corporation. All rights reserved.<BR>
@@ -7,6 +7,7 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 **/
 
 #include "VlanConfigImpl.h"
+#include <Library/MoeRainLanguage.h>
 
 CHAR16                           mVlanStorageName[] = L"VlanNvData";
 EFI_HII_CONFIG_ROUTING_PROTOCOL  *mHiiConfigRouting = NULL;
@@ -565,7 +566,7 @@ InstallVlanConfigForm (
 
   PrivateData->MacString = MacString;
 
-  StrCpyS (Str, sizeof (Str) / sizeof (CHAR16), L"VLAN Configuration (MAC:");
+  StrCpyS (Str, sizeof (Str) / sizeof (CHAR16), (MoeRainChinese () ? L"VLAN 配置 (MAC:" : L"VLAN Configuration (MAC:"));
   StrCatS (Str, sizeof (Str) / sizeof (CHAR16), MacString);
   StrCatS (Str, sizeof (Str) / sizeof (CHAR16), L")");
   HiiSetString (

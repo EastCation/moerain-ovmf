@@ -19,34 +19,54 @@
 /=#
 
 #langdef   en-US "English"
+#langdef zh-CN "简体中文"
 
 #string STR_SHELL_CURDIR              #language en-US "%E%s\> %N"
+                                      #language zh-CN "%E%s\> %N"
 #string STR_GEN_PROBLEM               #language en-US "The argument '%B%s%N' is incorrect.\r\n"
+                                      #language zh-CN "参数「%B%s%N」不正确。\r\n"
 #string STR_SHELL_SHELL               #language en-US "%EShell> %N"
+                                      #language zh-CN "%EShell> %N"
 
 #string STR_SHELL_STARTUP_QUESTION    #language en-US "%NPress %HESC%N in %d seconds to skip %Estartup.nsh%N or any other key to continue."
+                                      #language zh-CN "%N按 %HESC%N（限 %d 秒内）跳过 %Estartup.nsh%N，按其他键继续。"
 
 #string STR_SHELL_ENTER_TO_CONT       #language en-US "%NPress ENTER to continue:%E"
+                                      #language zh-CN "%N按回车键继续：%E"
 #string STR_SHELL_QUIT_CONT           #language en-US "%NPress ENTER to continue or 'Q' break:%E"
+                                      #language zh-CN "%N按回车键继续，按 Q 中止：%E"
 
 #string STR_SHELL_NOT_FOUND           #language en-US "%N'%E%s%N' is not recognized as an internal or external command, operable program, or script file.\r\n"
+                                      #language zh-CN "%N「%E%s%N」不是内部或外部命令、可执行程序或脚本文件。\r\n"
 
 #string STR_SHELL_CRLF                #language en-US "\r\n"
+                                      #language zh-CN "\r\n"
 
 #string STR_SHELL_ERROR               #language en-US  "%NCommand Error Status: %r\r\n"
+                                      #language zh-CN "%N命令错误：%r\r\n"
 #string STR_SHELL_ERROR_SCRIPT        #language en-US  "%NScript Error Status: %r (line number %d)\r\n"
+                                      #language zh-CN "%N脚本错误：%r（第 %d 行）\r\n"
 
 #string STR_SHELL_INVALID_MAPPING     #language en-US "%N'%B%s%N' is not a valid mapping.\r\n"
+                                      #language zh-CN "%N「%B%s%N」不是有效的映射。\r\n"
 #string STR_SHELL_INVALID_SPLIT       #language en-US "Invalid use of pipe (%B|%N).\r\n"
+                                      #language zh-CN "管道符 (%B|%N) 用法不正确。\r\n"
 
 #string STR_SHELL_INVALID_REDIR       #language en-US "Unable to redirect file.\r\n"
+                                      #language zh-CN "无法重定向文件。\r\n"
 #string STR_SHELL_REDUNDA_REDIR       #language en-US "Redundant redirection specified.\r\n"
+                                      #language zh-CN "重复指定了重定向。\r\n"
 
 #string STR_VER_OUTPUT_MAIN_SHELL     #language en-US "UEFI %s Shell v%d.%d\r\n"
+                                      #language zh-CN "UEFI %s Shell v%d.%d\r\n"
 #string STR_VER_OUTPUT_MAIN_SUPPLIER  #language en-US "%s\r\n"
+                                      #language zh-CN "%s\r\n"
 #string STR_VER_OUTPUT_MAIN_UEFI      #language en-US "UEFI v%d.%02d (%s, 0x%08x)\r\n"
+                                      #language zh-CN "UEFI v%d.%02d (%s, 0x%08x)\r\n"
 
 #string STR_SHELL_NO_IN_EX            #language en-US "No SimpleTextInputEx was found. CTRL-based features are not usable.\r\n"
+                                      #language zh-CN "未找到 SimpleTextInputEx，无法使用 Ctrl 组合键。\r\n"
 
 #string STR_SHELL_IMAGE_NOT_APP       #language en-US "The image is not an application.\r\n"
+                                      #language zh-CN "该映像不是应用程序。\r\n"
 

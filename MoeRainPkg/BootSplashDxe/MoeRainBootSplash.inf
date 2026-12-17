@@ -23,6 +23,7 @@
 [LibraryClasses]
   BaseLib
   BaseMemoryLib
+  DevicePathLib
   MemoryAllocationLib
   PrintLib
   StackCheckLib

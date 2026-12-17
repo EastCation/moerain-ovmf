@@ -9,6 +9,7 @@
 
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
+#include <Library/DevicePathLib.h>
 #include <Library/MemoryAllocationLib.h>
 #include <Library/PrintLib.h>
 #include <Library/UefiBootServicesTableLib.h>
@@ -694,6 +695,8 @@ LaunchApplication (
   UINTN                          HandleCount;
   UINTN                          Index;
   EFI_FIRMWARE_VOLUME2_PROTOCOL  *FirmwareVolume;
+  MEDIA_FW_VOL_FILEPATH_DEVICE_PATH  FileNode;
+  EFI_DEVICE_PATH_PROTOCOL           *ImagePath;
   VOID                           *Buffer;
   UINTN                          BufferSize;
   UINT32                         AuthenticationStatus;
@@ -747,8 +750,21 @@ LaunchApplication (
       continue;
     }
 
+    // BootManagerMenu compares its own loaded image path with each Boot####.
+    // A buffer-only load gives it a zero-length path that matches every entry.
+    FileNode.Header.Type    = MEDIA_DEVICE_PATH;
+    FileNode.Header.SubType = MEDIA_PIWG_FW_FILE_DP;
+    SetDevicePathNodeLength (&FileNode.Header, sizeof (FileNode));
+    CopyGuid (&FileNode.FvFileName, ApplicationGuid);
+    ImagePath = AppendDevicePathNode (DevicePathFromHandle (Handles[Index]), &FileNode.Header);
+    if (ImagePath == NULL) {
+      FreePool (Buffer);
+      continue;
+    }
+
     ImageHandle = NULL;
-    Status      = gBS->LoadImage (TRUE, gImageHandle, NULL, Buffer, BufferSize, &ImageHandle);
+    Status      = gBS->LoadImage (TRUE, gImageHandle, ImagePath, Buffer, BufferSize, &ImageHandle);
+    FreePool (ImagePath);
     FreePool (Buffer);
     if (EFI_ERROR (Status) || (ImageHandle == NULL)) {
       continue;
@@ -1183,4 +1199,3 @@ MoeRainBootSplashEntry (
 
   return EFI_SUCCESS;
 }
-

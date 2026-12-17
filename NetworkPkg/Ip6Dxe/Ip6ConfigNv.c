@@ -1,4 +1,4 @@
-/** @file
+﻿/** @file
   Helper functions for configuring or obtaining the parameters relating to IP6.
 
   Copyright (c) 2010 - 2018, Intel Corporation. All rights reserved.<BR>
@@ -8,6 +8,7 @@
 **/
 
 #include "Ip6Impl.h"
+#include <Library/MoeRainLanguage.h>
 
 CHAR16  mIp6ConfigStorageName[] = L"IP6_CONFIG_IFR_NVDATA";
 
@@ -1798,7 +1799,7 @@ Ip6FormCallback (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"Invalid Interface ID!",
+            (MoeRainChinese () ? L"接口标识符无效！" : L"Invalid Interface ID!"),
             NULL
             );
         }
@@ -1815,7 +1816,7 @@ Ip6FormCallback (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"Invalid Host Addresses!",
+            (MoeRainChinese () ? L"主机地址无效！" : L"Invalid Host Addresses!"),
             NULL
             );
         }
@@ -1832,7 +1833,7 @@ Ip6FormCallback (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"Invalid Gateway Addresses!",
+            (MoeRainChinese () ? L"网关地址无效！" : L"Invalid Gateway Addresses!"),
             NULL
             );
         }
@@ -1849,7 +1850,7 @@ Ip6FormCallback (
           CreatePopUp (
             EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
             &Key,
-            L"Invalid DNS Addresses!",
+            (MoeRainChinese () ? L"DNS 地址无效！" : L"Invalid DNS Addresses!"),
             NULL
             );
         }

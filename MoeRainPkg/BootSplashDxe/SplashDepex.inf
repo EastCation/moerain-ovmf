@@ -1,0 +1,19 @@
+## @file Delay POST until BDS has enumerated this boot's devices.
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = MoeRainSplashDepex
+  FILE_GUID = 6426457D-EE81-4063-A6F0-EEEF84100610
+  MODULE_TYPE = DXE_DRIVER
+  LIBRARY_CLASS = NULL|DXE_DRIVER
+
+[Sources]
+  SplashDepex.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MoeRainPkg/MoeRainPkg.dec
+
+[Depex]
+  gMoeRainBootOptionsReadyProtocolGuid
