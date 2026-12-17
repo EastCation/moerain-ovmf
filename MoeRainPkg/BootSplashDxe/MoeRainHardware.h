@@ -13,7 +13,8 @@
 #define MOERAIN_VERSION             L"v1.0"
 
 #define MOERAIN_MAX_PCI_DEVICES  64
-#define MOERAIN_MAX_IDE_DEVICES  8
+#define MOERAIN_MAX_IDE_DEVICES  32
+#define MOERAIN_MAX_AHCI         8
 #define MOERAIN_MAX_DIMMS        16
 
 typedef struct {
@@ -31,6 +32,7 @@ typedef struct {
 typedef struct {
   BOOLEAN    Present;
   BOOLEAN    Atapi;
+  UINT8      Controller; // Zero for legacy IDE, one-based index for AHCI.
   UINT8      Channel;
   UINT8      Device;
   CHAR16     Model[41];
@@ -66,6 +68,10 @@ typedef struct {
 
   MOERAIN_IDE_DEVICE    Ide[MOERAIN_MAX_IDE_DEVICES];
   UINTN                 IdeCount;
+  BOOLEAN               HasIde;
+  UINTN                 AhciCount;
+  EFI_HANDLE            AhciHandle[MOERAIN_MAX_AHCI];
+  UINT32                PortsImplemented[MOERAIN_MAX_AHCI];
 
   MOERAIN_PCI_DEVICE    Pci[MOERAIN_MAX_PCI_DEVICES];
   UINTN                 PciCount;

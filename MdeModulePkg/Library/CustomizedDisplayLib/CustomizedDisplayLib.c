@@ -1,4 +1,4 @@
-/** @file
+﻿/** @file
 
   This library class defines a set of interfaces to customize Display module
 
@@ -7,6 +7,7 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 
 **/
 #include "CustomizedDisplayLibInternal.h"
+#include <Library/MoeRainLanguage.h>
 
 EFI_GUID  gCustomizedDisplayLibGuid = {
   0x99fdc8fd, 0x849b, 0x4eba, { 0xad, 0x13, 0xfb, 0x96, 0x99, 0xc9, 0xa, 0x4d }
@@ -170,6 +171,18 @@ RefreshKeyHelp (
   RightColumnOfHelp = gScreenDimensions.RightColumn - 1;
   TopRowOfHelp      = gScreenDimensions.BottomRow - STATUS_BAR_HEIGHT - gFooterHeight + 1;
   BottomRowOfHelp   = gScreenDimensions.BottomRow - STATUS_BAR_HEIGHT - 2;
+
+  if ((gClassOfVfr == FORMSET_CLASS_FRONT_PAGE) && (RightColumnOfHelp - StartColumnOfHelp >= 60)) {
+    if (MoeRainChinese ()) {
+      PrintStringAt (StartColumnOfHelp, TopRowOfHelp, L"← → 切换页面       ↑ ↓ 选择项目       Enter 确认");
+      PrintStringAt (StartColumnOfHelp, BottomRowOfHelp, L"Esc 退出菜单");
+    } else {
+      PrintStringAt (StartColumnOfHelp, TopRowOfHelp, L"< > Select Screen    Up/Down Select Item    Enter Select");
+      PrintStringAt (StartColumnOfHelp, BottomRowOfHelp, L"Esc Exit Menu");
+    }
+
+    return;
+  }
 
   ColumnWidth1 = SecCol - StartColumnOfHelp;
   ColumnWidth2 = ThdCol - SecCol;

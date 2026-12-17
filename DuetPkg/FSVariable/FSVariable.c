@@ -37,7 +37,7 @@ VARIABLE_STORE_HEADER mStoreHeaderTemplate = {
 };
 
 //
-// Don't use module globals after the SetVirtualAddress map is signaled
+// Converted by OnVirtualAddressChangeFsv when the OS switches runtime mappings.
 //
 VARIABLE_GLOBAL  *mGlobal;
 
@@ -1787,6 +1787,7 @@ Returns:
 {
   EFI_STATUS                      Status;
   EFI_HANDLE                      NewHandle;
+  EFI_EVENT                       VirtualAddressChangeEvent;
   VS_DEV                          *Dev;
   EFI_PEI_HOB_POINTERS            GuidHob;
   VARIABLE_HEADER                 *Variable;
@@ -1945,6 +1946,19 @@ Returns:
                                    );
 
 
+  // The runtime core relocates the image, but not the heap pointers owned by
+  // the two variable stores. Register before publishing their runtime services.
+  Status = gBS->CreateEvent (
+                  EVT_SIGNAL_VIRTUAL_ADDRESS_CHANGE,
+                  TPL_NOTIFY,
+                  OnVirtualAddressChangeFsv,
+                  NULL,
+                  &VirtualAddressChangeEvent
+                  );
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
   SystemTable->RuntimeServices->GetVariable         = DuetGetVariable;
   SystemTable->RuntimeServices->GetNextVariableName = GetNextVariableName;
   SystemTable->RuntimeServices->SetVariable         = SetVariable;
@@ -1984,9 +1998,9 @@ OnVirtualAddressChangeFsv (
     EfiConvertPointer (0, (VOID**) &mGlobal->VariableStore[Index]);
     EfiConvertPointer (0, &mGlobal->VariableBase[Index]);
   }
-  EfiConvertPointer (0, (VOID **) &mGlobal->PlatformLangCodes);
-  EfiConvertPointer (0, (VOID **) &mGlobal->LangCodes);
-  EfiConvertPointer (0, (VOID **) &mGlobal->PlatformLang);
+  EfiConvertPointer (EFI_OPTIONAL_PTR, (VOID **) &mGlobal->PlatformLangCodes);
+  EfiConvertPointer (EFI_OPTIONAL_PTR, (VOID **) &mGlobal->LangCodes);
+  EfiConvertPointer (EFI_OPTIONAL_PTR, (VOID **) &mGlobal->PlatformLang);
   EfiConvertPointer (0, &mGlobal->Scratch);
   EfiConvertPointer (0, (VOID**) &mGlobal);
 }

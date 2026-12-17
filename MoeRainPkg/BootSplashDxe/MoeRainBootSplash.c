@@ -633,6 +633,7 @@ STATIC
 MOERAIN_IDE_DEVICE *
 FindIdeDevice (
   IN MOERAIN_HARDWARE_INFO  *Info,
+  IN UINTN                  Controller,
   IN UINT8                  Channel,
   IN UINT8                  Device
   )
@@ -640,7 +641,8 @@ FindIdeDevice (
   UINTN  Index;
 
   for (Index = 0; Index < Info->IdeCount; Index++) {
-    if ((Info->Ide[Index].Channel == Channel) && (Info->Ide[Index].Device == Device)) {
+    if ((Info->Ide[Index].Controller == Controller) && (Info->Ide[Index].Channel == Channel) &&
+        ((Controller != 0) || (Info->Ide[Index].Device == Device))) {
       return &Info->Ide[Index];
     }
   }
@@ -793,6 +795,10 @@ DrawAwardScreen (
 {
   UINTN                Pad;
   UINTN                Step;
+  UINTN                Controller;
+  UINTN                Row;
+  UINTN                Footer;
+  UINT8                Port;
   UINT64               MemoryValue;
   MOERAIN_IDE_DEVICE   *Ide;
 
@@ -828,23 +834,51 @@ DrawAwardScreen (
   PrintAt (Pad, 9, L"MoeRain 即插即用 BIOS 扩展 v1.0A");
   PrintAt (Pad, 10, L"版权所有 (C) 2020-2026, %s", MOERAIN_VENDOR);
 
-  PrintAt (Pad, 12, L"正在检测 IDE 主盘......");
-  gBS->Stall (250000);
+  Footer = 18;
+  if (!Info->HasIde && (Info->AhciCount != 0)) {
+    PrintAt (Pad, 12, L"正在检测 SATA 设备 (AHCI)......");
+    gBS->Stall (250000);
+    Row = 13;
+    for (Controller = 1; Controller <= Info->AhciCount; Controller++) {
+      for (Port = 0; Port < 32; Port++) {
+        if ((Info->PortsImplemented[Controller - 1] & (1U << Port)) == 0) {
+          continue;
+        }
 
-  Ide = FindIdeDevice (Info, 0, 0);
-  PrintAt (Pad, 13, L"主 IDE 主盘 : %s", (Ide != NULL) ? Ide->Model : L"无");
-  Ide = FindIdeDevice (Info, 0, 1);
-  PrintAt (Pad, 14, L"主 IDE 从盘 : %s", (Ide != NULL) ? Ide->Model : L"无");
-  Ide = FindIdeDevice (Info, 1, 0);
-  PrintAt (Pad, 15, L"从 IDE 主盘 : %s", (Ide != NULL) ? Ide->Model : L"无");
-  Ide = FindIdeDevice (Info, 1, 1);
-  PrintAt (Pad, 16, L"从 IDE 从盘 : %s", (Ide != NULL) ? Ide->Model : L"无");
+        // Reserve the setup prompt and BIOS ID even on an 80x25 console.
+        if (Row + 3 >= mRows) {
+          gBS->Stall (750000);
+          while (Row > 13) {
+            PrintAt (Pad, --Row, L"%60s", L"");
+          }
+        }
+
+        Ide = FindIdeDevice (Info, Controller, Port, 0);
+        PrintAt (Pad, Row++, (Info->AhciCount == 1) ? L"SATA %u : %s" : L"SATA %u : %s  [AHCI %u]",
+                 Port, (Ide != NULL) ? Ide->Model : L"无", Controller);
+      }
+    }
+
+    Footer = MAX (Footer, Row + 1);
+  } else {
+    PrintAt (Pad, 12, L"正在检测 IDE 主盘......");
+    gBS->Stall (250000);
+
+    Ide = FindIdeDevice (Info, 0, 0, 0);
+    PrintAt (Pad, 13, L"主 IDE 主盘 : %s", (Ide != NULL) ? Ide->Model : L"无");
+    Ide = FindIdeDevice (Info, 0, 0, 1);
+    PrintAt (Pad, 14, L"主 IDE 从盘 : %s", (Ide != NULL) ? Ide->Model : L"无");
+    Ide = FindIdeDevice (Info, 0, 1, 0);
+    PrintAt (Pad, 15, L"从 IDE 主盘 : %s", (Ide != NULL) ? Ide->Model : L"无");
+    Ide = FindIdeDevice (Info, 0, 1, 1);
+    PrintAt (Pad, 16, L"从 IDE 从盘 : %s", (Ide != NULL) ? Ide->Model : L"无");
+  }
 
   SetColor (EFI_TEXT_ATTR (EFI_YELLOW, EFI_BLACK));
-  PrintAt (Pad, 18, L"按 DEL 或 F2 进入 SETUP");
+  PrintAt (Pad, Footer, L"按 DEL 或 F2 进入 SETUP");
   SetColor (EFI_TEXT_ATTR (EFI_LIGHTGRAY, EFI_BLACK));
 
-  PrintAt (Pad, 19, L"%s-QEMU-EFI-2A69KZ1DC-00", Info->BiosDate);
+  PrintAt (Pad, Footer + 1, L"%s-QEMU-EFI-2A69KZ1DC-00", Info->BiosDate);
 
   DrawLogoTopRight ();
 }
@@ -1054,7 +1088,9 @@ DrawAmiScreen (
 
   for (Index = 0; Index < Info->IdeCount; Index++) {
     Ide = &Info->Ide[Index];
-    if ((Ide->Channel == 0) && (Ide->Device == 0)) {
+    if (Ide->Controller != 0) {
+      UnicodeSPrint (Left, sizeof (Left), L"SATA %u", Ide->Channel);
+    } else if ((Ide->Channel == 0) && (Ide->Device == 0)) {
       UnicodeSPrint (Left, sizeof (Left), L"Primary Master");
     } else if ((Ide->Channel == 0) && (Ide->Device == 1)) {
       UnicodeSPrint (Left, sizeof (Left), L"Primary Slave");

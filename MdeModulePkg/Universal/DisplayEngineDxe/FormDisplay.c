@@ -1,4 +1,4 @@
-/** @file
+﻿/** @file
 Entry and initialization module for the browser.
 
 Copyright (c) 2007 - 2018, Intel Corporation. All rights reserved.<BR>
@@ -8,6 +8,74 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 **/
 
 #include "FormDisplay.h"
+#include <Library/MoeRainLanguage.h>
+
+STATIC CONST EFI_GUID  mSetupFront = { 0x9e0c30bc, 0x3f06, 0x4ba6, { 0x82, 0x88, 0x09, 0x17, 0x9b, 0x85, 0x5d, 0xbe } };
+STATIC CONST EFI_GUID  mBootMenu   = { 0x847bc3fe, 0xb974, 0x446d, { 0x94, 0x49, 0x5a, 0xd5, 0x41, 0x2e, 0x99, 0x3b } };
+STATIC CONST EFI_GUID  mBootMaint  = { 0x642237c7, 0x35d4, 0x472d, { 0x83, 0x65, 0x12, 0xe0, 0xcc, 0xf2, 0x7a, 0x22 } };
+
+typedef enum { MainTab, AdvancedTab, BootTab, ExitTab, TabCount } SETUP_TAB;
+
+STATIC SETUP_TAB  mSetupTab;
+STATIC BOOLEAN    mTabbedFront;
+STATIC BOOLEAN    mSwitchTab;
+
+// Classify UiApp links by destination, independent of discovery order or language.
+STATIC
+SETUP_TAB
+SetupSection (
+  IN EFI_IFR_OP_HEADER  *Op
+  )
+{
+  EFI_GUID  Destination;
+
+  if (Op->OpCode == EFI_IFR_ACTION_OP) {
+    return ExitTab;
+  }
+
+  if (Op->OpCode == EFI_IFR_REF_OP) {
+    if (Op->Length >= sizeof (EFI_IFR_REF3)) {
+      CopyMem (&Destination, (UINT8 *)Op + OFFSET_OF (EFI_IFR_REF3, FormSetId), sizeof (Destination));
+      if (CompareGuid (&Destination, &mBootMenu) || CompareGuid (&Destination, &mBootMaint)) {
+        return BootTab;
+      }
+    }
+
+    return AdvancedTab;
+  }
+
+  return MainTab;
+}
+
+STATIC
+VOID
+DrawSetupTabs (
+  VOID
+  )
+{
+  STATIC CHAR16  *Names[2][TabCount] = {
+    { L"   Main   ", L"  Advanced  ", L"   Boot   ", L"   Exit   " },
+    { L"   主页   ", L"   高级   ", L"   启动   ", L"   退出   " }
+  };
+  UINTN          Index;
+  UINTN          Left;
+  UINTN          Top;
+  BOOLEAN        Chinese;
+
+  Chinese = MoeRainChinese ();
+  Left    = gStatementDimensions.LeftColumn;
+  Top     = (gFormData->ScreenDimensions == NULL) ? 0 : gFormData->ScreenDimensions->TopRow;
+  ClearLines (Left, gStatementDimensions.RightColumn, Top, Top + 1, EFI_WHITE | EFI_BACKGROUND_BLUE);
+  PrintStringAt ((Left + gStatementDimensions.RightColumn - 21) / 2, Top, L"MoeRain Setup Utility");
+  for (Index = 0; Index < TabCount; Index++) {
+    gST->ConOut->SetAttribute (gST->ConOut, (Index == mSetupTab) ? EFI_BLUE | EFI_BACKGROUND_LIGHTGRAY : EFI_WHITE | EFI_BACKGROUND_BLUE);
+    PrintStringAt (Left + 2 + Index * 14, Top + 1, Names[Chinese][Index]);
+  }
+
+  gST->ConOut->SetAttribute (gST->ConOut, EFI_BLUE | EFI_BACKGROUND_LIGHTGRAY);
+  PrintStringAt (Left + LEFT_SKIPPED_COLUMNS, gStatementDimensions.TopRow - 1, Names[Chinese][mSetupTab]);
+  PrintStringAt (gStatementDimensions.RightColumn - gHelpBlockWidth, gStatementDimensions.TopRow - 1, Chinese ? L"项目说明" : L"Item Help");
+}
 
 //
 // Search table for UiDisplayMenu()
@@ -789,6 +857,10 @@ ConvertStatementToMenu (
     // Skip the opcode not recognized by Display core.
     //
     if (Statement->OpCode->OpCode == EFI_IFR_GUID_OP) {
+      continue;
+    }
+
+    if (mTabbedFront && ((Statement->OpCode->OpCode == EFI_IFR_SUBTITLE_OP) || (SetupSection (Statement->OpCode) != mSetupTab))) {
       continue;
     }
 
@@ -1920,7 +1992,8 @@ FindTopMenu (
       *TopOfScreen = gMenuOption.ForwardLink;
       *SkipValue   = 0;
     }
-  } else if (FormData->HighLightedStatement != NULL) {
+  } else if ((FormData->HighLightedStatement != NULL) &&
+             (!mTabbedFront || (SetupSection (FormData->HighLightedStatement->OpCode) == mSetupTab))) {
     if (IsSavedHighlightStatement (FormData->HighLightedStatement)) {
       //
       // Input highlight menu is same as last time highlight menu.
@@ -2732,7 +2805,7 @@ UiDisplayMenu (
   while (TRUE) {
     switch (ControlFlag) {
       case CfInitialization:
-        if ((gOldFormEntry.HiiHandle != FormData->HiiHandle) ||
+        if (mTabbedFront || (gOldFormEntry.HiiHandle != FormData->HiiHandle) ||
             (!CompareGuid (&gOldFormEntry.FormSetGuid, &FormData->FormSetGuid)))
         {
           //
@@ -3184,6 +3257,15 @@ UiDisplayMenu (
         }
 
         //
+        // The help pane is cleared on repaint, so restore its separator last.
+        //
+        if (mTabbedFront && Repaint) {
+          gST->ConOut->SetAttribute (gST->ConOut, EFI_BLUE | EFI_BACKGROUND_LIGHTGRAY);
+          for (Index = gStatementDimensions.TopRow - 1; Index < gStatementDimensions.BottomRow; Index++) {
+            PrintCharAt (gStatementDimensions.RightColumn - gHelpBlockWidth - 2, Index, BOXDRAW_VERTICAL);
+          }
+        }
+
         // Reset this flag every time we finish using it.
         //
         Repaint = FALSE;
@@ -3233,6 +3315,13 @@ UiDisplayMenu (
         if (EventType == UIEventTimeOut) {
           gUserInput->Action = BROWSER_ACTION_FORM_EXIT;
           ControlFlag        = CfExit;
+          break;
+        }
+
+        if (mTabbedFront && ((Key.ScanCode == SCAN_LEFT) || (Key.ScanCode == SCAN_RIGHT) || (Key.ScanCode == SCAN_ESC))) {
+          mSetupTab = (Key.ScanCode == SCAN_ESC) ? ExitTab : (mSetupTab + ((Key.ScanCode == SCAN_LEFT) ? TabCount - 1 : 1)) % TabCount;
+          mSwitchTab = TRUE;
+          ControlFlag = CfExit;
           break;
         }
 
@@ -4229,7 +4318,11 @@ FormDisplay (
   gHelpBlockWidth   = (CHAR16)(gOptionBlockWidth - 1 - LEFT_SKIPPED_COLUMNS);
   gPromptBlockWidth = (CHAR16)(gStatementDimensions.RightColumn - gStatementDimensions.LeftColumn - 2 * (gOptionBlockWidth - 1) - 1);
 
-  ConvertStatementToMenu ();
+  mTabbedFront = (BOOLEAN)(CompareGuid (&FormData->FormSetGuid, &mSetupFront) && (FormData->FormId == 0x1000) &&
+                           ((FormData->Attribute & HII_DISPLAY_MODAL) == 0) && (gStatementDimensions.RightColumn - gStatementDimensions.LeftColumn >= 60));
+  if (mIsFirstForm) {
+    mSetupTab = MainTab;
+  }
 
   //
   // Check whether layout is changed.
@@ -4244,7 +4337,20 @@ FormDisplay (
     mStatementLayoutIsChanged = FALSE;
   }
 
-  Status = UiDisplayMenu (FormData);
+  do {
+    mSwitchTab = FALSE;
+    if (mTabbedFront) {
+      DrawSetupTabs ();
+    }
+
+    ConvertStatementToMenu ();
+    Status = UiDisplayMenu (FormData);
+    FreeMenuOptionData (&gMenuOption);
+    if (mSwitchTab) {
+      gUserInput->SelectedStatement = NULL;
+      mStatementLayoutIsChanged = TRUE;
+    }
+  } while (mSwitchTab);
 
   //
   // Backup last form info.
@@ -4253,11 +4359,6 @@ FormDisplay (
   gOldFormEntry.HiiHandle = FormData->HiiHandle;
   CopyGuid (&gOldFormEntry.FormSetGuid, &FormData->FormSetGuid);
   gOldFormEntry.FormId = FormData->FormId;
-
-  //
-  // Free the Ui menu option list.
-  //
-  FreeMenuOptionData (&gMenuOption);
 
   return Status;
 }

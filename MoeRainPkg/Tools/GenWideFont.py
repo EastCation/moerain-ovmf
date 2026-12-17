@@ -44,6 +44,8 @@ TEXT_FILES = [
     "ShellPkg/Library/UefiShellLevel2CommandsLib/UefiShellLevel2CommandsLib.uni",
     "ShellPkg/Library/UefiShellLevel3CommandsLib/UefiShellLevel3CommandsLib.uni",
     "ShellPkg/Library/UefiShellLevel3CommandsLib/Help.c",
+    "MdeModulePkg/Universal/DisplayEngineDxe/FormDisplay.c",
+    "MdeModulePkg/Library/CustomizedDisplayLib/CustomizedDisplayLib.c",
     "MoeRainPkg/UstcIPxe/UstcIPxe.c",
     "MdeModulePkg/Include/Library/MoeRainBootLabel.h",
 ]
@@ -178,11 +180,10 @@ def main():
 
     unifont = load_unifont(hex_path)
 
-    chars = set(COMMON_CHARS)
-    chars.update(EXTRA_CHARS)
-    chars.update(used_chars(TEXT_FILES))
-    pve_only = used_chars(PVE_FILES) - chars
-    chars = sorted(ch for ch in chars | pve_only if not is_narrow_char(ch))
+    required = set(EXTRA_CHARS) | used_chars(TEXT_FILES)
+    # Optional common glyphs must not pull PVE-only text into the DUET loader.
+    pve_only = used_chars(PVE_FILES) - required
+    chars = sorted(ch for ch in required | set(COMMON_CHARS) | pve_only if not is_narrow_char(ch))
 
     missing = [ch for ch in chars if ord(ch) not in unifont]
     if missing:

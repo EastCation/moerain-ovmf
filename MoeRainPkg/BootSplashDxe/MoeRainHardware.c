@@ -8,6 +8,7 @@
 
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
+#include <Library/DevicePathLib.h>
 #include <Library/MemoryAllocationLib.h>
 #include <Library/PrintLib.h>
 #include <Library/UefiBootServicesTableLib.h>
@@ -480,6 +481,23 @@ CollectPci (
     PciIo->Pci.Read (PciIo, EfiPciIoWidthUint8, 0x0A, 1, &SubClass);
     PciIo->Pci.Read (PciIo, EfiPciIoWidthUint8, 0x09, 1, &ProgIf);
 
+    if (BaseClass == PCI_CLASS_MASS_STORAGE) {
+      if (SubClass == PCI_CLASS_MASS_STORAGE_IDE) {
+        Info->HasIde = TRUE;
+      } else if ((SubClass == PCI_CLASS_MASS_STORAGE_SATADPA) &&
+                 (ProgIf == PCI_IF_MASS_STORAGE_AHCI) && (Info->AhciCount < MOERAIN_MAX_AHCI)) {
+        // AHCI ABAR (BAR5), PI at 0x0c. Unlike CAP.NP, PI preserves gaps.
+        UINT32  Ports;
+
+        Info->AhciHandle[Info->AhciCount] = Handles[Index];
+        if (!EFI_ERROR (PciIo->Mem.Read (PciIo, EfiPciIoWidthUint32, 5, 0x0C, 1, &Ports))) {
+          Info->PortsImplemented[Info->AhciCount] = Ports;
+        }
+
+        Info->AhciCount++;
+      }
+    }
+
     Irq = 0xFF;
     PciIo->Pci.Read (PciIo, EfiPciIoWidthUint8, 0x3C, 1, &Irq);
 
@@ -593,6 +611,9 @@ CollectIde (
   UINT8                     PioMode;
   UINTN                     Existing;
   MOERAIN_IDE_DEVICE        *Ide;
+  EFI_DEVICE_PATH_PROTOCOL  *Path;
+  EFI_HANDLE                Parent;
+  UINTN                     Controller;
 
   Status = gBS->LocateHandleBuffer (
                   ByProtocol,
@@ -630,7 +651,29 @@ CollectIde (
       continue;
     }
 
-    if ((Channel > 0xFF) || (Device > 0xFF)) {
+    Controller = 0;
+    if (CompareGuid (&DiskInfo->Interface, &gEfiDiskInfoAhciInterfaceGuid)) {
+      Path = DevicePathFromHandle (Handles[Index]);
+      if ((Channel >= 32) || (Path == NULL) ||
+          EFI_ERROR (gBS->LocateDevicePath (&gEfiPciIoProtocolGuid, &Path, &Parent))) {
+        gBS->CloseProtocol (Handles[Index], &gEfiDiskInfoProtocolGuid, gImageHandle, NULL);
+        continue;
+      }
+
+      for (Controller = 1; Controller <= Info->AhciCount; Controller++) {
+        if (Info->AhciHandle[Controller - 1] == Parent) {
+          Info->PortsImplemented[Controller - 1] |= 1U << Channel;
+          break;
+        }
+      }
+
+      // WhichIde returns 0xffff for a directly attached SATA disk.
+      if (Device == MAX_UINT16) {
+        Device = 0;
+      }
+    }
+
+    if ((Controller > Info->AhciCount) || (Channel > 0xFF) || (Device > 0xFF)) {
       gBS->CloseProtocol (Handles[Index], &gEfiDiskInfoProtocolGuid, gImageHandle, NULL);
       continue;
     }
@@ -649,7 +692,7 @@ CollectIde (
 
     Existing = 0;
     while (Existing < Info->IdeCount) {
-      if ((Info->Ide[Existing].Channel == Channel) && (Info->Ide[Existing].Device == Device)) {
+      if ((Info->Ide[Existing].Controller == Controller) && (Info->Ide[Existing].Channel == Channel) && (Info->Ide[Existing].Device == Device)) {
         break;
       }
 
@@ -664,6 +707,7 @@ CollectIde (
     Ide = &Info->Ide[Info->IdeCount];
     ZeroMem (Ide, sizeof (*Ide));
     Ide->Present = TRUE;
+    Ide->Controller = (UINT8)Controller;
     Ide->Channel = (UINT8)Channel;
     Ide->Device  = (UINT8)Device;
     Ide->Atapi   = (BOOLEAN)((IdentifyData.config & 0xC000) == 0x8000);

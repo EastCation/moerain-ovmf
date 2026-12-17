@@ -96,7 +96,7 @@ PrintBannerInfo (
           //
           // Handle left column
           //
-          PrintStringAt (gScreenDimensions.LeftColumn + BANNER_LEFT_COLUMN_INDENT, Line, StrFrontPageBanner);
+          PrintStringAt (gScreenDimensions.LeftColumn + BANNER_LEFT_COLUMN_INDENT, Line + 3, StrFrontPageBanner);
           break;
 
         case 1:
@@ -105,7 +105,7 @@ PrintBannerInfo (
           //
           PrintStringAt (
             gScreenDimensions.LeftColumn + (gScreenDimensions.RightColumn - gScreenDimensions.LeftColumn) / 3,
-            Line,
+            Line + 3,
             StrFrontPageBanner
             );
           break;
@@ -116,7 +116,7 @@ PrintBannerInfo (
           //
           PrintStringAt (
             gScreenDimensions.LeftColumn + (gScreenDimensions.RightColumn - gScreenDimensions.LeftColumn) * 2 / 3,
-            Line,
+            Line + 3,
             StrFrontPageBanner
             );
           break;

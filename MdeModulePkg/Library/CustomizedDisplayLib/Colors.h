@@ -18,8 +18,8 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 #define PICKLIST_HIGHLIGHT_BACKGROUND  EFI_BACKGROUND_CYAN
 #define TITLE_TEXT                     EFI_WHITE
 #define TITLE_BACKGROUND               EFI_BACKGROUND_BLUE
-#define KEYHELP_TEXT                   EFI_LIGHTGRAY
-#define KEYHELP_BACKGROUND             EFI_BACKGROUND_BLACK
+#define KEYHELP_TEXT                   EFI_WHITE
+#define KEYHELP_BACKGROUND             EFI_BACKGROUND_BLUE
 #define SUBTITLE_BACKGROUND            EFI_BACKGROUND_LIGHTGRAY
 #define BANNER_TEXT                    EFI_BLUE
 #define BANNER_BACKGROUND              EFI_BACKGROUND_LIGHTGRAY

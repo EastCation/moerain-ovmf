@@ -1,5 +1,7 @@
 # MoeRain DUET X64 测试镜像
 
+完整说明见[中文使用手册](../docs/README.md)：[首次写入空盘](../docs/duet-install.md) · [升级已有 SSD](../docs/duet-update.md) · [固件操作](../docs/usage.md) · [故障排查](../docs/troubleshooting.md)。
+
 在仓库根目录使用 VS2026 和现有 EDK II 构建环境：
 
 ```bat

@@ -13,7 +13,9 @@ pages = 0x70000
 
 def compress(data):
     # The UEFI decoder expects the actual size, not the streaming sentinel.
-    options = dict(id=lzma.FILTER_LZMA1, preset=9 | lzma.PRESET_EXTREME, pb=0)
+    # Four literal context bits improve compression of the DXE volume while
+    # keeping the decoder's probability table within its 64 KiB workspace.
+    options = dict(id=lzma.FILTER_LZMA1, preset=9 | lzma.PRESET_EXTREME, pb=0, lc=4)
     blob = lzma.compress(data, format=lzma.FORMAT_ALONE, filters=[options])
     return blob[:5] + pack('<Q', len(data)) + blob[13:]
 
