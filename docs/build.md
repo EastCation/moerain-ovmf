@@ -32,6 +32,22 @@ where iasl
 
 `build.bat DUET clean` 或 `build.bat PVE clean` 会先删除对应的构建树再编译。普通 OVMF 和 PVE 共用 `Build\OvmfX64`，也都会覆盖根目录的 `OVMF.fd`。持久化测试应把镜像和变量盘复制到构建树外。
 
+## Modern 单屏版
+
+保留 `Assets\Firmware Logo.ppm` 在仓库根目录下的原位置。第二个参数 `modern` 启用独立构建目录，不指定时仍生成经典双屏版。需要全量重编时在命令末尾加 `clean`。
+
+| 命令 | Modern 产物目录 |
+| --- | --- |
+| `build.bat DUET modern` | `Build\MoeRainModern\DUET\`（`EFILDR16`、`MOERAIN.FV`、`MoeRain-Duet.img`） |
+| `build.bat PVE modern` | `Build\MoeRainModern\PVE\`（合并及分离式固件） |
+| `build.bat RELEASE modern` | `Build\MoeRainModern\OVMF\`（普通 `OVMF.fd`） |
+
+Logo 显示约 4 秒。此时按 **F2 / Del** 进入设置，按 **Esc** 进入启动菜单，按其他键跳过等待。Modern 版仍使用同一套启动链和变量存储；已有 DUET 的机器按[升级指南](duet-update.md)成对替换文件即可切换版本。
+
+![Modern 单屏版：黑底品牌 Logo，中央显示萌雨社和 MoeRain 固件名称](images/modern-logo.png)
+
+[GenModernLogo.py](../MoeRainPkg/Tools/GenModernLogo.py) 使用 Python 标准库将黑底的 1280×720 P6 图片转换为调色板数据（含黑色最多 256 色）。图片在构建时嵌入固件，无需复制到启动盘。
+
 ## DUET 打包与试运行
 
 [MakeImage.py](../DuetPkg/MakeImage.py) 自动生成测试整盘镜像。`EFILDR16` 受启动阶段固定页表位置限制，日志中的 `Bytes available before page tables` 表示剩余空间。如果报 `EFILDR overlaps the page tables`，请缩小基础卷或将可选模块移到扩展卷，不要只修改打包上限。`MOERAIN.FV` 是 3 MiB 扩展卷加 4 字节 CRC32，应使用打包后的文件，不要直接改名 `DUETEXTRAS.Fv`。

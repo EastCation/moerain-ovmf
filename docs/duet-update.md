@@ -4,6 +4,8 @@
 
 适用于已通过本项目的 MBR → FAT16 PBR → `EFILDR16` 启动的磁盘。**不写整盘镜像，不改分区表，也不重新格式化。**
 
+Modern 版和经典版使用相同的 `EFILDR16` / `MOERAIN.FV` 文件名。切换版本时只需按本页替换同一对文件；建议先备份当前版本，以便回退。
+
 ## 升级步骤
 
 ![下载文件去掉 -X201i 后缀后覆盖 FAT16 根目录中的同名文件，保留 Efivar.bin](images/duet-upgrade.png)

@@ -1,12 +1,14 @@
 """Build a disposable BIOS/IDE test image from a MoeRain X64 RELEASE build."""
 import lzma
+import sys
 from zlib import crc32
 from pathlib import Path
 from struct import pack, pack_into, unpack_from
 
 pkg = Path(__file__).resolve().parent
 boot = pkg / 'BootSector/bin'
-build = pkg.parent / 'Build/DuetPkgX64/RELEASE_VS2026'
+build = (Path(sys.argv[1]) if __name__ == '__main__' and len(sys.argv) > 1
+         else pkg.parent / 'Build/DuetPkgX64/RELEASE_VS2026')
 fv = build / 'FV'
 pages = 0x70000
 

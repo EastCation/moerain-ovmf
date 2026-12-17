@@ -9,6 +9,7 @@ REM   build.bat              Build DEBUG, incremental
 REM   build.bat RELEASE      Build RELEASE
 REM   build.bat DUET         Build the legacy BIOS X64 RELEASE test disk
 REM   build.bat PVE          Build KVM/PVE RELEASE with iPXE and split pflash
+REM   build.bat DUET modern  Single-screen logo variant (also PVE or RELEASE)
 REM   build.bat DEBUG clean  Remove Build\OvmfX64 first
 REM
 REM Optional environment variables:
@@ -50,6 +51,19 @@ if /I "%~1"=="DUET" (
 set "CLEAN="
 if /I "%~1"=="clean"   set "CLEAN=clean"
 if /I "%~2"=="clean"   set "CLEAN=clean"
+if /I "%~3"=="clean"   set "CLEAN=clean"
+set "MODERN="
+if /I "%~2"=="modern" set "MODERN=1"
+if /I "%~3"=="modern" set "MODERN=1"
+set "EXPORT_DIR=%WORKSPACE%\Build\MoeRain"
+set "RESOURCE_DIR=%WORKSPACE%\Build\MoeRain"
+if defined MODERN (
+  set "RESOURCE_DIR=%WORKSPACE%\Build\MoeRainModern"
+  set "OUTPUT_TREE=%OUTPUT_TREE%Modern"
+  set "EXPORT_DIR=%WORKSPACE%\Build\MoeRainModern\OVMF"
+  if /I "%~1"=="PVE" set "EXPORT_DIR=%WORKSPACE%\Build\MoeRainModern\PVE"
+  if /I "%~1"=="DUET" set "EXPORT_DIR=%WORKSPACE%\Build\MoeRainModern\DUET"
+)
 
 if not defined PYTHON_COMMAND set "PYTHON_COMMAND=python"
 
@@ -135,20 +149,33 @@ if /I "%~1"=="PVE" if not exist "%WORKSPACE%\USTC iPXE\esp.img" (
   goto :fail
 )
 if exist "%WORKSPACE%\USTC iPXE\esp.img" (
-  if not exist "%WORKSPACE%\Build\MoeRain" mkdir "%WORKSPACE%\Build\MoeRain"
-  copy /y "%WORKSPACE%\USTC iPXE\esp.img" "%WORKSPACE%\Build\MoeRain\USTC.img" >nul
+  if not exist "%RESOURCE_DIR%" mkdir "%RESOURCE_DIR%"
+  copy /y "%WORKSPACE%\USTC iPXE\esp.img" "%RESOURCE_DIR%\USTC.img" >nul
   if errorlevel 1 goto :fail
   if /I "%~1"=="DUET" set "BUILD_ARGS=-D MOERAIN_IPXE=TRUE"
 )
 
+if defined MODERN (
+  if not exist "%EXPORT_DIR%" mkdir "%EXPORT_DIR%"
+  %PYTHON_COMMAND% MoeRainPkg\Tools\GenModernLogo.py
+  if errorlevel 1 goto :fail
+  set "BUILD_ARGS=%BUILD_ARGS% -D MOERAIN_MODERN=TRUE"
+)
 echo [5/5] Building firmware ...
 REM Use the explicit wrapper: invoking "build" here would re-enter this script.
 call "%WORKSPACE%\BaseTools\BinWrappers\WindowsLike\build.bat" -a %ARCH% -t %TOOLCHAIN% -b %TARGET% -p %PLATFORM_DSC% %BUILD_ARGS%
 if errorlevel 1 goto :fail
 
-if "%OUTPUT_TREE%"=="DuetPkgX64" (
-  %PYTHON_COMMAND% "%WORKSPACE%\DuetPkg\MakeImage.py"
+if /I "%~1"=="DUET" (
+  %PYTHON_COMMAND% "%WORKSPACE%\DuetPkg\MakeImage.py" "%BUILD_DIR%"
   if errorlevel 1 goto :fail
+  if defined MODERN (
+    for %%F in (MoeRain-Duet.img EFILDR16 MOERAIN.FV) do (
+      copy /y "%BUILD_DIR%\FV\%%F" "%EXPORT_DIR%\%%F" >nul
+      if errorlevel 1 goto :fail
+    )
+    echo Modern DUET: %EXPORT_DIR%
+  )
   echo BUILD OK: %BUILD_DIR%\FV\%ARTIFACT%
   popd
   endlocal
@@ -160,19 +187,21 @@ if not exist "%OVMF_FD%" (
   goto :fail
 )
 
-copy /y "%OVMF_FD%" "%WORKSPACE%\OVMF.fd" >nul
+set "OVMF_OUT=%WORKSPACE%\OVMF.fd"
+if defined MODERN set "OVMF_OUT=%EXPORT_DIR%\OVMF.fd"
+copy /y "%OVMF_FD%" "%OVMF_OUT%" >nul
 if errorlevel 1 goto :fail
 if /I "%~1"=="PVE" (
   for %%F in (OVMF.fd OVMF_CODE.fd OVMF_VARS.fd) do (
-    copy /y "%BUILD_DIR%\FV\%%F" "%WORKSPACE%\Build\MoeRain\%%F" >nul
+    copy /y "%BUILD_DIR%\FV\%%F" "%EXPORT_DIR%\%%F" >nul
     if errorlevel 1 goto :fail
   )
-  echo PVE pflash images: %WORKSPACE%\Build\MoeRain
+  echo PVE pflash images: %EXPORT_DIR%
 )
 
 echo.
-echo BUILD OK: %WORKSPACE%\OVMF.fd
-for %%F in ("%WORKSPACE%\OVMF.fd") do echo   Size: %%~zF bytes    Time: %%~tF
+echo BUILD OK: %OVMF_OUT%
+for %%F in ("%OVMF_OUT%") do echo   Size: %%~zF bytes    Time: %%~tF
 popd
 endlocal
 exit /b 0

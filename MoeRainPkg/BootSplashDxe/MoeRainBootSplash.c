@@ -5,7 +5,9 @@
 **/
 
 #include "MoeRainHardware.h"
+#ifndef MOERAIN_MODERN
 #include "MoeRainEpaLogo.h"
+#endif
 
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
@@ -52,6 +54,7 @@ STATIC EFI_GUID  mBootManagerMenuGuid = {
   0xEEC25BDC, 0x67F2, 0x4D95, { 0xB1, 0xD5, 0xF8, 0x1B, 0x20, 0x39, 0xD1, 0x1D }
 };
 
+#ifndef MOERAIN_MODERN
 STATIC
 VOID
 SetColor (
@@ -440,6 +443,8 @@ BoxTwo (
   EmitLine (Line);
 }
 
+#endif
+
 STATIC
 VOID
 ConnectGraphicsConsole (
@@ -580,6 +585,64 @@ SetBestTextMode (
   mMarginString[mLeftMargin] = 0;
 }
 
+#ifdef MOERAIN_MODERN
+#include <ModernLogo.h>
+
+STATIC
+VOID
+DrawModernScreen (
+  VOID
+  )
+{
+  EFI_GRAPHICS_OUTPUT_PROTOCOL   *Gop;
+  EFI_GRAPHICS_OUTPUT_BLT_PIXEL  *Pixels;
+  UINTN                          ScreenWidth;
+  UINTN                          ScreenHeight;
+  UINTN                          Width;
+  UINTN                          Height;
+  UINTN                          X;
+  UINTN                          Y;
+  UINTN                          SourceY;
+
+  mConOut->EnableCursor (mConOut, FALSE);
+  mConOut->SetAttribute (mConOut, EFI_LIGHTGRAY | EFI_BACKGROUND_BLACK);
+  mConOut->ClearScreen (mConOut);
+  if (EFI_ERROR (gBS->HandleProtocol (gST->ConsoleOutHandle, &gEfiGraphicsOutputProtocolGuid, (VOID **)&Gop)) &&
+      EFI_ERROR (gBS->LocateProtocol (&gEfiGraphicsOutputProtocolGuid, NULL, (VOID **)&Gop))) {
+    return;
+  }
+
+  if ((Gop->Mode == NULL) || (Gop->Mode->Info == NULL)) {
+    return;
+  }
+
+  ScreenWidth  = Gop->Mode->Info->HorizontalResolution;
+  ScreenHeight = Gop->Mode->Info->VerticalResolution;
+  // Preserve the 1280x720 canvas aspect ratio. Never stretch the pixel art.
+  Width  = MIN (1280, MIN (ScreenWidth, ScreenHeight * 16 / 9));
+  Height = ARRAY_SIZE (mLogoPixels) * Width / 1280;
+  Width  = ARRAY_SIZE (mLogoPixels[0]) * Width / 1280;
+  if ((Width == 0) || (Height == 0)) {
+    return;
+  }
+
+  Pixels = AllocatePool (Width * Height * sizeof (*Pixels));
+  if (Pixels == NULL) {
+    return;
+  }
+
+  for (Y = 0; Y < Height; Y++) {
+    SourceY = Y * ARRAY_SIZE (mLogoPixels) / Height;
+    for (X = 0; X < Width; X++) {
+      Pixels[Y * Width + X] = mLogoColors[mLogoPixels[SourceY][X * ARRAY_SIZE (mLogoPixels[0]) / Width]];
+    }
+  }
+
+  Gop->Blt (Gop, Pixels, EfiBltBufferToVideo, 0, 0, (ScreenWidth - Width) / 2, (ScreenHeight - Height) / 2, Width, Height, 0);
+  FreePool (Pixels);
+}
+
+#else
 STATIC
 VOID
 DrawLogoTopRight (
@@ -649,6 +712,8 @@ FindIdeDevice (
 
   return NULL;
 }
+
+#endif
 
 STATIC
 BOOLEAN
@@ -787,6 +852,7 @@ LaunchApplication (
   return FALSE;
 }
 
+#ifndef MOERAIN_MODERN
 STATIC
 VOID
 DrawAwardScreen (
@@ -1190,6 +1256,8 @@ DrawAmiScreen (
   PrintLine (L"按 ESC 进入启动菜单，按其他任意键继续...");
 }
 
+#endif
+
 EFI_STATUS
 EFIAPI
 MoeRainBootSplashEntry (
@@ -1197,7 +1265,9 @@ MoeRainBootSplashEntry (
   IN EFI_SYSTEM_TABLE  *SystemTable
   )
 {
+#ifndef MOERAIN_MODERN
   MOERAIN_HARDWARE_INFO  Info;
+#endif
   UINT16                 ScanCode;
 
   if ((gST == NULL) || (gST->ConOut == NULL)) {
@@ -1209,6 +1279,16 @@ MoeRainBootSplashEntry (
   ConnectKeyboard ();
   SetBestTextMode ();
 
+#ifdef MOERAIN_MODERN
+  DrawModernScreen ();
+  if (PollKey (4000, &ScanCode)) {
+    if ((ScanCode == SCAN_DELETE) || (ScanCode == SCAN_F2)) {
+      LaunchApplication (&mUiAppGuid);
+    } else if (ScanCode == SCAN_ESC) {
+      LaunchApplication (&mBootManagerMenuGuid);
+    }
+  }
+#else
   MoeRainCollectHardware (&Info);
 
   DrawAwardScreen (&Info);
@@ -1232,6 +1312,7 @@ MoeRainBootSplashEntry (
     PrintLine (L"启动菜单不可用，继续启动...");
     gBS->Stall (1000000);
   }
+#endif
 
   return EFI_SUCCESS;
 }

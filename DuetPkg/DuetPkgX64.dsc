@@ -9,7 +9,11 @@
   PLATFORM_GUID                  = 199E24E0-0989-42AA-87F2-611A8C397E72
   PLATFORM_VERSION               = 0.4
   DSC_SPECIFICATION              = 0x0001001C
+!if $(MOERAIN_MODERN) == TRUE
+  OUTPUT_DIRECTORY               = Build/DuetPkgX64Modern
+!else
   OUTPUT_DIRECTORY               = Build/DuetPkgX64
+!endif
   SUPPORTED_ARCHITECTURES        = X64
   BUILD_TARGETS                  = DEBUG|RELEASE
   SKUID_IDENTIFIER               = DEFAULT
@@ -213,6 +217,10 @@
   MoeRainPkg/BootSplashDxe/MoeRainBootSplash.inf {
     <LibraryClasses>
       NULL|MoeRainPkg/BootSplashDxe/SplashDepex.inf
+!if $(MOERAIN_MODERN) == TRUE
+    <BuildOptions>
+      MSFT:*_*_*_CC_FLAGS = /DMOERAIN_MODERN /I$(WORKSPACE)/Build/MoeRainModern
+!endif
   }
 
   # Optional drivers and tools loaded from the DUET FAT volume.

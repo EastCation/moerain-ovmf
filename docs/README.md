@@ -9,6 +9,7 @@
 | 机器已经能进入 MoeRain，想更新版本 | [备份、替换文件和回退](duet-update.md) |
 | 启动 U 盘、EFI 文件、Shell 或 iPXE | [按键和启动方法](usage.md) |
 | 使用 PVE、KVM 或 QEMU 的原生 UEFI | [OVMF 配置与变量保存](ovmf.md) |
+| 只要现代品牌启动画面 | [Modern 单屏版构建](build.md#modern-单屏版) |
 | 编译当前分支或修改中文界面 | [Windows 构建指南](build.md) |
 | 开机黑屏、设备丢失、无法保存设置 | [按启动阶段排查](troubleshooting.md) |
 

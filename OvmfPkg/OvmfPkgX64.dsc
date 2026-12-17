@@ -19,7 +19,11 @@
   PLATFORM_GUID                  = 5a9e7754-d81b-49ea-85ad-69eaa7b1539b
   PLATFORM_VERSION               = 0.1
   DSC_SPECIFICATION              = 0x00010005
+!if $(MOERAIN_MODERN) == TRUE
+  OUTPUT_DIRECTORY               = Build/OvmfX64Modern
+!else
   OUTPUT_DIRECTORY               = Build/OvmfX64
+!endif
   SUPPORTED_ARCHITECTURES        = X64
   BUILD_TARGETS                  = NOOPT|DEBUG|RELEASE
   SKUID_IDENTIFIER               = DEFAULT
@@ -1065,6 +1069,10 @@
   MoeRainPkg/BootSplashDxe/MoeRainBootSplash.inf {
     <LibraryClasses>
       NULL|MoeRainPkg/BootSplashDxe/SplashDepex.inf
+!if $(MOERAIN_MODERN) == TRUE
+    <BuildOptions>
+      MSFT:*_*_*_CC_FLAGS = /DMOERAIN_MODERN /I$(WORKSPACE)/Build/MoeRainModern
+!endif
   }
 !if $(MOERAIN_PVE) == TRUE
   MoeRainPkg/UstcIPxe/UstcIPxe.inf
