@@ -202,7 +202,11 @@ READ_LOCK_STATUS   = TRUE
   #
   # TianoCore logo (splash screen)
   #
+!if $(MOERAIN_VIRT) == TRUE
+  INF MoeRainPkg/BootSplashDxe/VirtSplash.inf
+!else
   INF MdeModulePkg/Logo/LogoDxe.inf
+!endif
 
   #
   # Ramdisk support

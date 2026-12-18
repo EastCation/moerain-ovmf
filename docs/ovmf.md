@@ -1,8 +1,10 @@
-# 在 QEMU、KVM 和 Proxmox VE 中使用 OVMF
+# 在 QEMU、KVM、Proxmox VE 和虚拟平台中使用 OVMF
 
 [手册目录](README.md) · [下载与校验](quick-start.md) · [设置与按键](usage.md)
 
 要让虚拟机直接运行 MoeRain UEFI，使用本页的 `.fd` 文件。如果要模拟 X201i 的 Legacy BIOS 启动链，请改用 [SeaBIOS + DUET 磁盘镜像](quick-start.md)。
+
+本页同时给出 x86-64、ARM64（QEMU `virt`）和 RISC-V RV64（RV64Emu）三种虚拟平台的启动方法。三个平台都使用分离式 CODE / VARS 变量盘：CODE 可以只读共享，VARS 请为每台虚拟机复制一份私有副本。`.fd` 是虚拟机固件，不能刷入 X201i 主板。
 
 ## QEMU：分离式 pflash
 
@@ -23,6 +25,45 @@ qemu-system-x86_64 -machine q35 -m 1024 -drive if=pflash,format=raw,unit=0,reado
 Linux 主机已启用 KVM 且当前用户可访问 `/dev/kvm` 时，可追加 `-accel kvm`。上述命令没有系统盘，可直接按 F2 或 Esc 测试。要引导现有 qcow2，请在虚拟机关机、磁盘未被其他进程使用时追加 `-drive file=vm01.qcow2,format=qcow2,if=virtio`。测试副本可追加 `,snapshot=on` 到系统盘参数。
 
 重启仍要传入同一份 `vm01_VARS.fd`。升级前关机并备份，保持原变量盘和新代码的容量、布局兼容。合并版 `OVMF.fd` 可用 `qemu-system-x86_64 -machine q35 -m 1024 -bios OVMF.fd` 快速查看界面；需要跨次启动保存设置时用上面的双 pflash 方式。
+
+## ARM64：QEMU virt
+
+ARM64 固件基于 `ArmVirtPkg/ArmVirtQemu.dsc` 构建，默认使用 Modern 单屏 Logo、简体中文设置和内置 EFI Shell，版本字符串为 `MoeRain OVMF 1.0`。发布文件是 `MoeRain-OVMF-ARM64-CODE.fd` 和 `MoeRain-OVMF-ARM64-VARS.fd`，每个 64 MiB，对应 QEMU `virt` 的两个 pflash 插槽。
+
+```sh
+cp -n MoeRain-OVMF-ARM64-VARS.fd arm64_VARS.fd
+qemu-system-aarch64 -machine virt -cpu max -m 1024 -smp 2 -nic none \
+  -drive if=pflash,format=raw,readonly=on,file=MoeRain-OVMF-ARM64-CODE.fd \
+  -drive if=pflash,format=raw,file=arm64_VARS.fd \
+  -device virtio-gpu-pci -device virtio-keyboard-pci
+```
+
+Windows 上用 `Copy-Item .\MoeRain-OVMF-ARM64-VARS.fd .\arm64_VARS.fd` 复制变量盘。出现品牌 Logo 后约 4 秒内按 **F2 / Del** 进入中文设置，按 **Esc** 打开中文启动菜单，按其他键跳过等待；无系统盘且不按键时会进入内置 EFI Shell。上面的命令使用 `-nic none` 禁用网卡，并让 QEMU 使用默认图形窗口；无桌面环境可加 `-display none`，配合串口或 QMP 截屏验证。重启或换用另一台虚拟机时继续使用同一份 `arm64_VARS.fd`，修改语言后重启应保留，且 CODE 文件不会被修改。
+
+| ARM64 中文设置 | ARM64 启动菜单 |
+| --- | --- |
+| ![ARM64 QEMU 中的 MoeRain 中文设置主页](images/arm64-setup.png) | ![ARM64 启动菜单显示 EFI 固件设置和内置 EFI Shell](images/arm64-menu.png) |
+
+## RISC-V RV64：RV64Emu
+
+RV64 固件基于 `OvmfPkg/RiscVVirt/RiscVVirtQemu.dsc` 构建，使用 OpenSBI `fw_dynamic` 和两个 32 MiB flash 区。发布文件是 `MoeRain-OVMF-RV64-CODE.fd` 和 `MoeRain-OVMF-RV64-VARS.fd`，同样使用 Modern 单屏 Logo、简体中文设置和内置 EFI Shell。
+
+在 RV64Emu 的 Settings 页选择 OpenSBI、EDK II code flash 和私有变量盘，再到 Display 页点击 **Power on**；也可以直接使用命令行：
+
+```bat
+copy MoeRain-OVMF-RV64-VARS.fd rv64_VARS.fd
+H:\RV64Emu\target\release\RV64Emu.exe --gui ^
+  --opensbi F:\qemu\share\opensbi-riscv64-generic-fw_dynamic.bin ^
+  --uefi MoeRain-OVMF-RV64-CODE.fd ^
+  --uefi-vars rv64_VARS.fd ^
+  --memory 1024 --gpu
+```
+
+Logo 显示约 4 秒，期间按 **F2 / Del** 进入设置，按 **Esc** 打开启动菜单；启动菜单中可选择 `EFI 固件设置` 或 `内置 EFI Shell`。不按键则继续启动，没有可启动系统时进入内置 EFI Shell。RV64Emu 当前把变量修改保存在本次 GUI 进程内，按 **Reset** 后仍会保留，但不会回写 `--uefi-vars` 指向的文件；关闭并重新启动模拟器时会重新读取该文件的初始内容。这是模拟器的变量盘实现方式，不是固件没有保存。
+
+| RV64 中文设置 | RV64 启动菜单 |
+| --- | --- |
+| ![RV64Emu 中的 MoeRain 中文设置主页](images/rv64-setup.png) | ![RV64Emu 启动菜单显示 EFI 固件设置和内置 EFI Shell](images/rv64-menu.png) |
 
 ## Proxmox VE（PVE）
 

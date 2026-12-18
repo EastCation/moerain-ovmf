@@ -1,0 +1,37 @@
+## @file Modern splash for ArmVirt and RiscVVirt after device enumeration.
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = MoeRainVirtSplash
+  FILE_GUID = 9F2A7C31-8B64-4D2E-A15F-3C77029E61D4
+  MODULE_TYPE = DXE_DRIVER
+  ENTRY_POINT = MoeRainBootSplashEntry
+
+[Sources]
+  MoeRainBootSplash.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MoeRainPkg/MoeRainPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DevicePathLib
+  MemoryAllocationLib
+  PrintLib
+  UefiRuntimeServicesTableLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+
+[Protocols]
+  gEfiFirmwareVolume2ProtocolGuid
+  gEfiGraphicsOutputProtocolGuid
+  gMoeRainBootOptionsReadyProtocolGuid
+
+[Depex]
+  gMoeRainBootOptionsReadyProtocolGuid AND gEfiGraphicsOutputProtocolGuid
+
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -DMOERAIN_MODERN -I$(WORKSPACE)/Build/MoeRainModern

@@ -170,6 +170,9 @@ INF  MdeModulePkg/Universal/SetupBrowserDxe/SetupBrowserDxe.inf
 INF  MdeModulePkg/Universal/DriverHealthManagerDxe/DriverHealthManagerDxe.inf
 INF  MdeModulePkg/Universal/BdsDxe/BdsDxe.inf
 INF  MdeModulePkg/Application/UiApp/UiApp.inf
+!if $(MOERAIN_VIRT) == TRUE
+INF  MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenuApp.inf
+!endif
 INF  OvmfPkg/QemuKernelLoaderFsDxe/QemuKernelLoaderFsDxe.inf
 
 #
@@ -251,7 +254,11 @@ INF  MdeModulePkg/Bus/Usb/UsbMassStorageDxe/UsbMassStorageDxe.inf
 #
 # TianoCore logo (splash screen)
 #
-INF  MdeModulePkg/Logo/LogoDxe.inf
+!if $(MOERAIN_VIRT) == TRUE
+ INF  MoeRainPkg/BootSplashDxe/VirtSplash.inf
+!else
+ INF  MdeModulePkg/Logo/LogoDxe.inf
+!endif
 
 #
 # Ramdisk support

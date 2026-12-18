@@ -12,6 +12,9 @@
 #include <IndustryStandard/Pci22.h>
 #include <IndustryStandard/Virtio095.h>
 #include <Library/BootLogoLib.h>
+#ifdef MOERAIN_VIRT
+#include <Library/MoeRainVirtSplash.h>
+#endif
 #include <Library/DevicePathLib.h>
 #include <Library/PcdLib.h>
 #include <Library/PlatformBmPrintScLib.h>
@@ -716,6 +719,7 @@ RemoveStaleFvFileOptions (
   EfiBootManagerFreeLoadOptions (BootOptions, BootOptionCount);
 }
 
+#ifndef MOERAIN_VIRT
 STATIC
 VOID
 PlatformRegisterOptionsAndKeys (
@@ -763,6 +767,7 @@ PlatformRegisterOptionsAndKeys (
   ASSERT (Status == EFI_SUCCESS || Status == EFI_ALREADY_STARTED);
 }
 
+#endif
 //
 // BDS Platform Functions
 //
@@ -862,6 +867,9 @@ PlatformBootManagerBeforeConsole (
   // Set the front page timeout from the QEMU configuration.
   //
   FrontPageTimeout = GetFrontPageTimeoutFromQemu ();
+#ifdef MOERAIN_VIRT
+  FrontPageTimeout = 0;
+#endif
   PcdStatus        = PcdSet16S (PcdPlatformBootTimeOut, FrontPageTimeout);
   ASSERT_RETURN_ERROR (PcdStatus);
   //
@@ -888,7 +896,9 @@ PlatformBootManagerBeforeConsole (
   //
   // Register platform-specific boot options and keyboard shortcuts.
   //
+#ifndef MOERAIN_VIRT
   PlatformRegisterOptionsAndKeys ();
+#endif
 
   //
   // At this point, VIRTIO_DEVICE_PROTOCOL instances exist only for Virtio MMIO
@@ -921,6 +931,7 @@ PlatformBootManagerAfterConsole (
   )
 {
   RETURN_STATUS  Status;
+#ifndef MOERAIN_VIRT
   UINTN          FirmwareVerLength;
 
   FirmwareVerLength = StrLen (PcdGetPtr (PcdFirmwareVersionString));
@@ -937,6 +948,7 @@ PlatformBootManagerAfterConsole (
   }
 
   Print (L"Press ESCAPE within %u seconds for boot options ", PcdGet16 (PcdPlatformBootTimeOut));
+#endif
   //
   // Process QEMU's -kernel command line option. The kernel booted this way
   // will receive ACPI tables: in PlatformBootManagerBeforeConsole(), we
@@ -973,6 +985,9 @@ PlatformBootManagerAfterConsole (
 
   RemoveStaleFvFileOptions ();
   SetBootOrderFromQemu ();
+#ifdef MOERAIN_VIRT
+  MoeRainStartSplash ();
+#endif
 
   PlatformBmPrintScRegisterHandler ();
 }

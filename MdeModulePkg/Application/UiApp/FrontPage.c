@@ -12,6 +12,80 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 
 #define MAX_STRING_LEN  200
 
+#ifdef MOERAIN_VIRT
+/**
+  Estimate installed RAM from the UEFI memory map when SMBIOS type 19 is absent.
+
+  @return Installed memory size in megabytes.
+**/
+STATIC
+UINT64
+GetMemorySizeFromMemoryMap (
+  VOID
+  )
+{
+  EFI_STATUS             Status;
+  UINTN                  MapSize;
+  UINTN                  MapKey;
+  UINTN                  DescSize;
+  UINT32                 DescVer;
+  UINT8                  *Buffer;
+  EFI_MEMORY_DESCRIPTOR  *Desc;
+  UINTN                  Index;
+  UINT64                 Pages;
+
+  MapSize = 0;
+  DescSize = 0;
+  Status = gBS->GetMemoryMap (&MapSize, NULL, &MapKey, &DescSize, &DescVer);
+  if ((Status != EFI_BUFFER_TOO_SMALL) || (DescSize == 0)) {
+    return 0;
+  }
+
+  MapSize += DescSize * 8;
+  Buffer = AllocatePool (MapSize);
+  if (Buffer == NULL) {
+    return 0;
+  }
+
+  Status = gBS->GetMemoryMap (
+                  &MapSize,
+                  (EFI_MEMORY_DESCRIPTOR *)Buffer,
+                  &MapKey,
+                  &DescSize,
+                  &DescVer
+                  );
+  if (EFI_ERROR (Status)) {
+    FreePool (Buffer);
+    return 0;
+  }
+
+  Pages = 0;
+  for (Index = 0; Index < (MapSize / DescSize); Index++) {
+    Desc = (EFI_MEMORY_DESCRIPTOR *)(Buffer + Index * DescSize);
+    switch (Desc->Type) {
+      case EfiReservedMemoryType:
+      case EfiLoaderCode:
+      case EfiLoaderData:
+      case EfiBootServicesCode:
+      case EfiBootServicesData:
+      case EfiRuntimeServicesCode:
+      case EfiRuntimeServicesData:
+      case EfiConventionalMemory:
+      case EfiACPIReclaimMemory:
+      case EfiACPIMemoryNVS:
+      case EfiPersistentMemory:
+        Pages += Desc->NumberOfPages;
+        break;
+      default:
+        break;
+    }
+  }
+
+  FreePool (Buffer);
+  return RShiftU64 (Pages, 8);
+}
+#endif
+
 EFI_GUID  mFrontPageGuid = FRONT_PAGE_FORMSET_GUID;
 
 BOOLEAN  mResetRequired = FALSE;
@@ -632,7 +706,19 @@ UpdateFrontPageBannerStrings (
         HiiSetString (gFrontPagePrivate.HiiHandle, STRING_TOKEN (STR_FRONT_PAGE_CPU_MODEL), NewString, NULL);
         FreePool (NewString);
 
+#ifdef MOERAIN_VIRT
+        if (Type4Record->CurrentSpeed != 0) {
+          ConvertProcessorToString (Type4Record->CurrentSpeed, 6, &NewString);
+        } else if (Type4Record->MaxSpeed != 0) {
+          ConvertProcessorToString (Type4Record->MaxSpeed, 6, &NewString);
+        } else {
+          NewString = AllocateZeroPool (sizeof (CHAR16));
+          ASSERT (NewString != NULL);
+        }
+
+#else
         ConvertProcessorToString (Type4Record->CurrentSpeed, 6, &NewString);
+#endif
         UiCustomizeFrontPageBanner (2, FALSE, &NewString);
         HiiSetString (gFrontPagePrivate.HiiHandle, STRING_TOKEN (STR_FRONT_PAGE_CPU_SPEED), NewString, NULL);
         FreePool (NewString);
@@ -664,6 +750,12 @@ UpdateFrontPageBannerStrings (
   //
   // Now update the total installed RAM size
   //
+#ifdef MOERAIN_VIRT
+  if (InstalledMemory == 0) {
+    InstalledMemory = GetMemorySizeFromMemoryMap ();
+  }
+
+#endif
   ConvertMemorySizeToString ((UINT32)InstalledMemory, &NewString);
   UiCustomizeFrontPageBanner (3, FALSE, &NewString);
   HiiSetString (gFrontPagePrivate.HiiHandle, STRING_TOKEN (STR_FRONT_PAGE_MEMORY_SIZE), NewString, NULL);

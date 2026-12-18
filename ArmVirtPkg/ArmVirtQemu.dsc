@@ -217,6 +217,10 @@
   # System Memory Size -- 128 MB initially, actual size will be fetched from DT
   gArmTokenSpaceGuid.PcdSystemMemorySize|0x8000000
 
+!if $(MOERAIN_VIRT) == TRUE
+  gEfiMdeModulePkgTokenSpaceGuid.PcdFirmwareVersionString|L"MoeRain OVMF 1.0"
+!endif
+
 [PcdsFixedAtBuild.AARCH64]
   # Clearing BIT0 in this PCD prevents installing a 32-bit SMBIOS entry point,
   # if the entry point version is >= 3.0. AARCH64 OSes cannot assume the
@@ -296,7 +300,13 @@
 # Components Section - list of all EDK II Modules needed by this Platform
 #
 ################################################################################
+!if $(MOERAIN_VIRT) == TRUE
+!include MoeRainPkg/Virt.dsc.inc
+!endif
 [Components.common]
+!if $(MOERAIN_VIRT) == TRUE
+  MoeRainPkg/BootSplashDxe/VirtSplash.inf
+!endif
   #
   # PEI Phase modules
   #

@@ -27,6 +27,7 @@
   QemuKernel.c
 
 [Packages]
+  MoeRainPkg/MoeRainPkg.dec
   MdeModulePkg/MdeModulePkg.dec
   MdePkg/MdePkg.dec
   OvmfPkg/OvmfPkg.dec
@@ -34,6 +35,7 @@
   ShellPkg/ShellPkg.dec
 
 [LibraryClasses]
+  DxeServicesTableLib
   BaseLib
   BaseMemoryLib
   BootLogoLib
@@ -69,6 +71,7 @@
   gEfiTtyTermGuid
 
 [Protocols]
+  gMoeRainBootOptionsReadyProtocolGuid
   gEfiFirmwareVolume2ProtocolGuid
   gEfiGraphicsOutputProtocolGuid
   gEfiPciRootBridgeIoProtocolGuid

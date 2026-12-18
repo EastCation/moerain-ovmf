@@ -479,6 +479,7 @@ ConnectGraphicsConsole (
   gBS->Stall (50000);
 }
 
+#if defined (MDE_CPU_X64)
 STATIC
 VOID
 ConnectKeyboard (
@@ -508,6 +509,8 @@ ConnectKeyboard (
   FreePool (Handles);
   gBS->Stall (50000);
 }
+
+#endif
 
 STATIC
 VOID
@@ -1278,7 +1281,9 @@ MoeRainBootSplashEntry (
 
   mConOut = gST->ConOut;
   ConnectGraphicsConsole ();
+#if defined (MDE_CPU_X64)
   ConnectKeyboard ();
+#endif
   SetBestTextMode ();
 
 #ifdef MOERAIN_MODERN

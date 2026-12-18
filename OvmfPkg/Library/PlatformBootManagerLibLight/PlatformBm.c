@@ -12,6 +12,9 @@
 #include <IndustryStandard/Pci22.h>
 #include <IndustryStandard/Virtio095.h>
 #include <Library/BootLogoLib.h>
+#ifdef MOERAIN_VIRT
+#include <Library/MoeRainVirtSplash.h>
+#endif
 #include <Library/DevicePathLib.h>
 #include <Library/PcdLib.h>
 #include <Library/PlatformBmPrintScLib.h>
@@ -783,6 +786,7 @@ SetupVirtioSerial (
     ));
 }
 
+#ifndef MOERAIN_VIRT
 STATIC
 VOID
 PlatformRegisterOptionsAndKeys (
@@ -830,6 +834,7 @@ PlatformRegisterOptionsAndKeys (
   ASSERT (Status == EFI_SUCCESS || Status == EFI_ALREADY_STARTED);
 }
 
+#endif
 //
 // BDS Platform Functions
 //
@@ -939,6 +944,9 @@ PlatformBootManagerBeforeConsole (
   // Set the front page timeout from the QEMU configuration.
   //
   FrontPageTimeout = GetFrontPageTimeoutFromQemu ();
+#ifdef MOERAIN_VIRT
+  FrontPageTimeout = 0;
+#endif
   PcdStatus        = PcdSet16S (PcdPlatformBootTimeOut, FrontPageTimeout);
   ASSERT_RETURN_ERROR (PcdStatus);
   //
@@ -981,7 +989,9 @@ PlatformBootManagerBeforeConsole (
   //
   // Register platform-specific boot options and keyboard shortcuts.
   //
+#ifndef MOERAIN_VIRT
   PlatformRegisterOptionsAndKeys ();
+#endif
 
   //
   // At this point, VIRTIO_DEVICE_PROTOCOL instances exist only for Virtio MMIO
@@ -1069,7 +1079,9 @@ PlatformBootManagerAfterConsole (
   //
   // Show the splash screen.
   //
+#ifndef MOERAIN_VIRT
   BootLogoEnableLogo ();
+#endif
 
   //
   // Work around shim's terminally broken use of the EFI memory attributes
@@ -1130,12 +1142,19 @@ PlatformBootManagerAfterConsole (
   PlatformRegisterFvBootOption (
     &gUefiShellFileGuid,
     L"EFI Internal Shell",
+#ifdef MOERAIN_VIRT
+    LOAD_OPTION_ACTIVE,
+#else
     LOAD_OPTION_ACTIVE | LOAD_OPTION_CATEGORY_APP,
+#endif
     ShellEnabled
     );
 
   RemoveStaleFvFileOptions ();
   SetBootOrderFromQemu ();
+#ifdef MOERAIN_VIRT
+  MoeRainStartSplash ();
+#endif
 
   PlatformBmPrintScRegisterHandler ();
 }

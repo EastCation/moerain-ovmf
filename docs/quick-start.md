@@ -4,11 +4,13 @@
 
 ## 1. 下载
 
-打开 [v0.3.0 发布页](https://github.com/EastCation/moerain-ovmf/releases/tag/duet-x201i-v0.3.0)，展开 **Assets**，下载 `SHA256SUMS.txt` 和对应文件。`Source code` 压缩包是源码。
+打开 [v0.5.0 发布页](https://github.com/EastCation/moerain-ovmf/releases/tag/duet-x201i-v0.5.0)，展开 **Assets**，下载 `SHA256SUMS.txt` 和对应文件。`Source code` 压缩包是源码。
 
 - 试运行或首次安装 DUET：只需 `MoeRain-Duet-X201i.img`，其中已经包含两个固件文件。
 - [更新现有 DUET](duet-update.md)：下载同一版本的 `EFILDR16-X201i`、`MOERAIN.FV-X201i`。
-- [虚拟机原生 UEFI](ovmf.md)：下载 `OVMF_CODE.fd` 和 `OVMF_VARS.fd`。
+- [虚拟机原生 UEFI](ovmf.md)：x86-64 下载 `OVMF_CODE.fd` 和 `OVMF_VARS.fd`（Modern 版为带 `-modern` 后缀的文件）。
+- ARM64 QEMU：下载 `MoeRain-OVMF-ARM64-CODE.fd` 和 `MoeRain-OVMF-ARM64-VARS.fd`。
+- RISC-V RV64Emu：下载 `MoeRain-OVMF-RV64-CODE.fd` 和 `MoeRain-OVMF-RV64-VARS.fd`。
 
 ## 2. 核对 SHA-256
 

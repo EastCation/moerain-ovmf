@@ -10,5 +10,8 @@
   PACKAGE_GUID                   = 6E1B5C2A-3F4D-4A8E-9B21-7C5D449A1101
   PACKAGE_VERSION                = 0.1
 
+[Includes]
+  Include
+
 [Protocols]
   gMoeRainBootOptionsReadyProtocolGuid = { 0x21f79aaa, 0xc79e, 0x4620, { 0x98, 0xda, 0xe7, 0x0b, 0x34, 0x09, 0xbb, 0x54 }}

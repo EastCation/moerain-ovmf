@@ -230,7 +230,11 @@
   gEfiMdeModulePkgTokenSpaceGuid.PcdMaxAuthVariableSize|0x8400
 !endif
 
+!if $(MOERAIN_VIRT) == TRUE
+  gEfiMdeModulePkgTokenSpaceGuid.PcdFirmwareVersionString|L"MoeRain OVMF 1.0"
+!else
   gEfiMdeModulePkgTokenSpaceGuid.PcdFirmwareVersionString|L"2.7"
+!endif
 
   # Serial Port
   gEfiMdeModulePkgTokenSpaceGuid.PcdSerialUseMmio|TRUE
@@ -320,7 +324,13 @@
 # Components Section - list of all EDK II Modules needed by this Platform.
 #
 ################################################################################
+!if $(MOERAIN_VIRT) == TRUE
+!include MoeRainPkg/Virt.dsc.inc
+!endif
 [Components]
+!if $(MOERAIN_VIRT) == TRUE
+  MoeRainPkg/BootSplashDxe/VirtSplash.inf
+!endif
 
   #
   # SEC Phase modules
@@ -486,6 +496,9 @@
   MdeModulePkg/Universal/DriverHealthManagerDxe/DriverHealthManagerDxe.inf
   MdeModulePkg/Universal/BdsDxe/BdsDxe.inf
   MdeModulePkg/Logo/LogoDxe.inf
+!if $(MOERAIN_VIRT) == TRUE
+  MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenuApp.inf
+!endif
   MdeModulePkg/Application/UiApp/UiApp.inf {
     <LibraryClasses>
       NULL|MdeModulePkg/Library/DeviceManagerUiLib/DeviceManagerUiLib.inf

@@ -11,7 +11,9 @@ MoeRainBootLabel (
   )
 {
   if (MoeRainChinese ()) {
-    if (StrCmp (Description, L"EFI Firmware Setup") == 0) {
+    if ((StrCmp (Description, L"EFI Firmware Setup") == 0) ||
+        (StrCmp (Description, L"UiApp") == 0))
+    {
       return L"EFI 固件设置";
     }
 

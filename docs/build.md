@@ -48,6 +48,36 @@ Logo 显示约 4 秒。此时按 **F2 / Del** 进入设置，按 **Esc** 进入�
 
 [GenModernLogo.py](../MoeRainPkg/Tools/GenModernLogo.py) 使用 Python 标准库将黑底的 1280×720 P6 图片转换为调色板数据（含黑色最多 256 色）。图片在构建时嵌入固件，无需复制到启动盘。
 
+## ARM64 与 RISC-V RV64 虚拟平台
+
+ARM64（QEMU `virt`）和 RISC-V RV64（RV64Emu）使用 `CLANGDWARF` 与 Linux 版 BaseTools 编译，Windows 的 `build.bat`（VS2026）不包含这两个架构。已验证环境为 WSL2 中的 RHEL 10：clang 22.1.8、lld、llvm、acpica-tools、nasm、libuuid-devel 和 Python 3.12；请先按 EDK II Linux 环境准备 Python 依赖和 BaseTools。
+
+在仓库根目录执行：
+
+```bash
+python3 -m pip install -r pip-requirements.txt
+bash build-virt.sh RV64
+bash build-virt.sh ARM64
+```
+
+`build-virt.sh` 会先生成 Modern Logo 数据，再以 `-D MOERAIN_VIRT=TRUE` 分别构建 `RiscVVirtQemu.dsc` 和 `ArmVirtQemu.dsc`，并把产物补齐到 pflash bank 大小：
+
+| 命令 | 产物 |
+| --- | --- |
+| `bash build-virt.sh RV64` | `Build/MoeRainModern/RV64/OVMF_CODE.fd`、`OVMF_VARS.fd`（各 32 MiB） |
+| `bash build-virt.sh ARM64` | `Build/MoeRainModern/ARM64/OVMF_CODE.fd`、`OVMF_VARS.fd`（各 64 MiB） |
+
+需要手动调用 EDK II 构建时，可执行：
+
+```bash
+source edksetup.sh BaseTools
+python3 MoeRainPkg/Tools/GenModernLogo.py
+build -a RISCV64 -t CLANGDWARF -b RELEASE -p OvmfPkg/RiscVVirt/RiscVVirtQemu.dsc -D MOERAIN_VIRT=TRUE
+build -a AARCH64 -t CLANGDWARF -b RELEASE -p ArmVirtPkg/ArmVirtQemu.dsc -D MOERAIN_VIRT=TRUE
+```
+
+`-D MOERAIN_VIRT=TRUE` 只在这两个平台的构建中启用 `MoeRainPkg/Virt.dsc.inc` 与 `VirtSplash.inf`，不影响上游默认构建或 x86 的 `build.bat` 产物。两个平台共用 `MoeRainBootSplash.c` 的 Modern 单屏 Logo、F2 / Del 设置入口、Esc 启动菜单和中文启动项标签；启动顺序由平台 Boot Manager 设置后触发 Logo。
+
 ## DUET 打包与试运行
 
 [MakeImage.py](../DuetPkg/MakeImage.py) 自动生成测试整盘镜像。`EFILDR16` 受启动阶段固定页表位置限制，日志中的 `Bytes available before page tables` 表示剩余空间。如果报 `EFILDR overlaps the page tables`，请缩小基础卷或将可选模块移到扩展卷，不要只修改打包上限。`MOERAIN.FV` 是 3 MiB 扩展卷加 4 字节 CRC32，应使用打包后的文件，不要直接改名 `DUETEXTRAS.Fv`。
