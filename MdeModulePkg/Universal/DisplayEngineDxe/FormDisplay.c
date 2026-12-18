@@ -770,6 +770,10 @@ UiAddMenuOption (
         MenuOption->IsQuestion = TRUE;
         break;
       case EFI_IFR_TEXT_OP:
+        if (mTabbedFront) {
+          MenuOption->ReadOnly = TRUE;
+        }
+
         if (FeaturePcdGet (PcdBrowserGrayOutTextStatement)) {
           //
           // Initializing GrayOut option as TRUE for Text setup options
@@ -2185,7 +2189,11 @@ SetDisplayAttribute (
   if (MenuOption->GrayOut) {
     gST->ConOut->SetAttribute (gST->ConOut, GetGrayedTextColor ());
   } else {
-    if (Statement->OpCode->OpCode == EFI_IFR_SUBTITLE_OP) {
+    if (mTabbedFront && (Statement->OpCode->OpCode == EFI_IFR_TEXT_OP) &&
+        (((EFI_IFR_TEXT *)Statement->OpCode)->TextTwo == 0))
+    {
+      gST->ConOut->SetAttribute (gST->ConOut, EFI_BLUE | EFI_BACKGROUND_LIGHTGRAY);
+    } else if (Statement->OpCode->OpCode == EFI_IFR_SUBTITLE_OP) {
       gST->ConOut->SetAttribute (gST->ConOut, GetSubTitleTextColor ());
     } else {
       gST->ConOut->SetAttribute (gST->ConOut, GetFieldTextColor ());

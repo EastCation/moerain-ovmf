@@ -32,28 +32,20 @@
   MdeModulePkg/MdeModulePkg.dec
 
 [LibraryClasses]
-  UefiLib
   HobLib
   UefiBootServicesTableLib
-  BaseMemoryLib
-  MemoryAllocationLib
+  DebugLib
   UefiDriverEntryPoint
-  BaseLib
-  HiiLib
-  UefiHiiServicesLib
   
 [Sources]
   SmbiosGen.c
-  SmbiosGen.h
-  SmbiosGenStrings.uni
 
 [Guids]
   gEfiSmbiosTableGuid
 
 [Protocols]
-  gEfiHiiDatabaseProtocolGuid
   gEfiSmbiosProtocolGuid
   
 [Depex]
-  gEfiSmbiosProtocolGuid AND gEfiHiiDatabaseProtocolGuid
+  gEfiSmbiosProtocolGuid
 

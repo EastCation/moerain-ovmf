@@ -33,6 +33,7 @@ UiCustomizeFrontPage (
   // Create "Select Language" menu with Oneof opcode.
   //
   UiCreateLanguageMenu (HiiHandle, StartOpCodeHandle);
+  UiCreateSystemInfo (HiiHandle, StartOpCodeHandle);
 
   //
   // Create empty line.
@@ -43,6 +44,9 @@ UiCustomizeFrontPage (
   // Find third party drivers which need to be shown in the front page.
   //
   UiListThirdPartyDrivers (HiiHandle, &gEfiIfrFrontPageGuid, NULL, StartOpCodeHandle);
+
+  HiiCreateGotoOpCode (StartOpCodeHandle, MOERAIN_CLOCK_FORM, STRING_TOKEN (STR_CLOCK_TITLE), STRING_TOKEN (STR_CLOCK_HELP), 0, MOERAIN_CLOCK_FORM);
+  HiiCreateGotoOpCode (StartOpCodeHandle, MOERAIN_HARDWARE_FORM, STRING_TOKEN (STR_HARDWARE_TITLE), STRING_TOKEN (STR_HARDWARE_HELP), 0, MOERAIN_HARDWARE_FORM);
 
   //
   // Create empty line.

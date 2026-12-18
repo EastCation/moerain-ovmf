@@ -590,7 +590,11 @@ SetBestTextMode (
 
 #ifdef MOERAIN_MODERN
 #include <ModernLogo.h>
+#ifdef MOERAIN_THINKPAD
+#define MOERAIN_MODERN_LOGO_SCALE_PERCENT  100
+#else
 #define MOERAIN_MODERN_LOGO_SCALE_PERCENT  70
+#endif
 
 STATIC
 VOID
@@ -1288,7 +1292,19 @@ MoeRainBootSplashEntry (
 
 #ifdef MOERAIN_MODERN
   DrawModernScreen ();
+#ifdef MOERAIN_THINKPAD
+  mConOut->SetCursorPosition (mConOut, (mColumns - 45) / 2, mRows - 4);
+  mConOut->OutputString (mConOut, L"MoeRain DUET    F1: 固件设置    F12: 启动菜单");
+#endif
   if (PollKey (4000, &ScanCode)) {
+#ifdef MOERAIN_THINKPAD
+    if (ScanCode == SCAN_F1) {
+      ScanCode = SCAN_F2;
+    } else if (ScanCode == SCAN_F12) {
+      ScanCode = SCAN_ESC;
+    }
+
+#endif
     if ((ScanCode == SCAN_DELETE) || (ScanCode == SCAN_F2)) {
       LaunchApplication (&mUiAppGuid);
     } else if (ScanCode == SCAN_ESC) {

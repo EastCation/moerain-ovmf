@@ -2,10 +2,33 @@
 # SPDX-License-Identifier: BSD-2-Clause-Patent
 from pathlib import Path
 import re
+import sys
 
 
-def generate(source):
+def thinkpad_canvas(data):
+    # The supplied 1195x444 image has unequal black borders. Center the ink,
+    # averaging 2x2 blocks and limiting shades to fit DUET's low-memory loader.
+    header = re.match(rb'P6\s+1195\s+444\s+255(?:\r\n|\s)', data)
+    if not header or len(data) - header.end() != 1195 * 444 * 3:
+        raise SystemExit('Expected Assets/ThinkPad.ppm (1195x444 P6 RGB)')
+    source = data[header.end():]
+    canvas = bytearray(1280 * 720 * 3)
+    stride = 1195 * 3
+    for y in range(191):
+        for x in range(552):
+            pos = (32 + 2 * y) * stride + (38 + 2 * x) * 3
+            dest = ((264 + y) * 1280 + 364 + x) * 3
+            for channel in range(3):
+                i = pos + channel
+                total = source[i] + source[i+3] + source[i+stride] + source[i+stride+3]
+                canvas[dest + channel] = ((total + 34) // 68) * 17
+    return b'P6\n1280 720\n255\n' + canvas
+
+
+def generate(source, thinkpad=False):
     data = source.read_bytes()
+    if thinkpad:
+        data = thinkpad_canvas(data)
     header = re.match(rb'P6\s+1280\s+720\s+255(?:\r\n|\s)', data)
     if not header or len(data) - header.end() != 1280 * 720 * 3:
         raise SystemExit('Expected a 1280x720 binary PPM (P6, 8-bit RGB)')
@@ -27,7 +50,7 @@ def generate(source):
     if len(palette) == 1:
         raise SystemExit('Empty splash artwork')
 
-    lines = ['// Generated from Assets/Firmware Logo.ppm by GenModernLogo.py',
+    lines = [f'// Generated from Assets/{source.name} by GenModernLogo.py',
              'STATIC CONST EFI_GRAPHICS_OUTPUT_BLT_PIXEL mLogoColors[] = {']
     for red, green, blue in palette:
         lines.append(f'  {{ {blue}, {green}, {red}, 0 }},')
@@ -40,8 +63,11 @@ def generate(source):
 
 if __name__ == '__main__':
     root = Path(__file__).resolve().parents[2]
-    output = root / 'Build/MoeRainModern/ModernLogo.h'
-    content = generate(root / 'Assets/Firmware Logo.ppm')
+    thinkpad = sys.argv[1:] == ['thinkpad']
+    if sys.argv[1:] and not thinkpad:
+        raise SystemExit('Usage: GenModernLogo.py [thinkpad]')
+    output = root / 'Build' / ('MoeRainThinkPad' if thinkpad else 'MoeRainModern') / 'ModernLogo.h'
+    content = generate(root / 'Assets' / ('ThinkPad.ppm' if thinkpad else 'Firmware Logo.ppm'), thinkpad)
     output.parent.mkdir(parents=True, exist_ok=True)
     if not output.exists() or output.read_bytes() != content:
         output.write_bytes(content)

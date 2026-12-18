@@ -48,6 +48,19 @@ Logo 显示约 4 秒。此时按 **F2 / Del** 进入设置，按 **Esc** 进入�
 
 [GenModernLogo.py](../MoeRainPkg/Tools/GenModernLogo.py) 使用 Python 标准库将黑底的 1280×720 P6 图片转换为调色板数据（含黑色最多 256 色）。图片在构建时嵌入固件，无需复制到启动盘。
 
+## ThinkPad X201i 专用 DUET
+
+运行 `build.bat DUET thinkpad`。构建脚本从 `Assets\ThinkPad.ppm`（1195×444，P6）提取图案，缩小后嵌入独立的 `Build\DuetPkgX64ThinkPad` 构建树。成品位于 `Build\MoeRainThinkPad\DUET\`。
+
+| 文件 | 用法 |
+| --- | --- |
+| `MoeRain-Duet.img` | [首次安装](duet-install.md)：33 MiB 整盘镜像，限可清空的磁盘 |
+| `EFILDR16` 和 `MOERAIN.FV` | [升级](duet-update.md)：成对替换已有 DUET 的 FAT16 根目录文件，保留 `Efivar.bin` |
+
+原厂 Lenovo BIOS 先启动磁盘，再由 MBR → FAT16 PBR → `EFILDR16` 加载 x64 UEFI。等待屏幕下方出现 **MoeRain DUET** 后按 **F1 / F2 / Del** 进入固件设置，或 **F12 / Esc** 打开一次性 EFI 启动菜单。约 4 秒不按键则继续正常启动。原厂开机阶段按 F1、F12 仍由 Lenovo BIOS 处理。
+
+![ThinkPad DUET 启动画面（QEMU）](images/thinkpad-duet.png)
+
 ## ARM64 与 RISC-V RV64 虚拟平台
 
 ARM64（QEMU `virt`）和 RISC-V RV64（RV64Emu）使用 `CLANGDWARF` 与 Linux 版 BaseTools 编译，Windows 的 `build.bat`（VS2026）不包含这两个架构。已验证环境为 WSL2 中的 RHEL 10：clang 22.1.8、lld、llvm、acpica-tools、nasm、libuuid-devel 和 Python 3.12；请先按 EDK II Linux 环境准备 Python 依赖和 BaseTools。

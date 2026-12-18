@@ -12,7 +12,6 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 
 #define MAX_STRING_LEN  200
 
-#ifdef MOERAIN_VIRT
 /**
   Estimate installed RAM from the UEFI memory map when SMBIOS type 19 is absent.
 
@@ -84,7 +83,6 @@ GetMemorySizeFromMemoryMap (
   FreePool (Buffer);
   return RShiftU64 (Pages, 8);
 }
-#endif
 
 EFI_GUID  mFrontPageGuid = FRONT_PAGE_FORMSET_GUID;
 
@@ -265,7 +263,7 @@ FrontPageCallback (
 **/
 VOID
 UpdateFrontPageForm (
-  VOID
+  IN EFI_FORM_ID  FormId
   )
 {
   VOID                *StartOpCodeHandle;
@@ -293,7 +291,7 @@ UpdateFrontPageForm (
   //
   StartGuidLabel               = (EFI_IFR_GUID_LABEL *)HiiCreateGuidOpCode (StartOpCodeHandle, &gEfiIfrTianoGuid, NULL, sizeof (EFI_IFR_GUID_LABEL));
   StartGuidLabel->ExtendOpCode = EFI_IFR_EXTEND_OP_LABEL;
-  StartGuidLabel->Number       = LABEL_FRONTPAGE_INFORMATION;
+  StartGuidLabel->Number       = FormId;
   //
   // Create Hii Extend Label OpCode as the end opcode
   //
@@ -304,15 +302,16 @@ UpdateFrontPageForm (
   //
   // Updata Front Page form
   //
-  UiCustomizeFrontPage (
-    gFrontPagePrivate.HiiHandle,
-    StartOpCodeHandle
-    );
+  if (FormId == FRONT_PAGE_FORM_ID) {
+    UiCustomizeFrontPage (gFrontPagePrivate.HiiHandle, StartOpCodeHandle);
+  } else {
+    UiCreateHardwareDetails (gFrontPagePrivate.HiiHandle, StartOpCodeHandle);
+  }
 
   HiiUpdateForm (
     gFrontPagePrivate.HiiHandle,
     &mFrontPageGuid,
-    FRONT_PAGE_FORM_ID,
+    FormId,
     StartOpCodeHandle,
     EndOpCodeHandle
     );
@@ -380,7 +379,8 @@ InitializeFrontPage (
   //
   // Update front page menus.
   //
-  UpdateFrontPageForm ();
+  UpdateFrontPageForm (FRONT_PAGE_FORM_ID);
+  UpdateFrontPageForm (MOERAIN_HARDWARE_FORM);
 
   return Status;
 }
@@ -667,7 +667,7 @@ UpdateFrontPageBannerStrings (
   SmbiosHandle = SMBIOS_HANDLE_PI_RESERVED;
   Status       = Smbios->GetNext (Smbios, &SmbiosHandle, NULL, &Record, NULL);
   while (!EFI_ERROR (Status)) {
-    if (Record->Type == SMBIOS_TYPE_BIOS_INFORMATION) {
+    if ((Record->Type == SMBIOS_TYPE_BIOS_INFORMATION) && (Record->Length > OFFSET_OF (SMBIOS_TABLE_TYPE0, BiosVersion))) {
       Type0Record = (SMBIOS_TABLE_TYPE0 *)Record;
       StrIndex    = Type0Record->BiosVersion;
       GetOptionalStringByIndex ((CHAR8 *)((UINT8 *)Type0Record + Type0Record->Hdr.Length), StrIndex, &NewString);
@@ -685,7 +685,7 @@ UpdateFrontPageBannerStrings (
       }
     }
 
-    if (Record->Type == SMBIOS_TYPE_SYSTEM_INFORMATION) {
+    if ((Record->Type == SMBIOS_TYPE_SYSTEM_INFORMATION) && (Record->Length > OFFSET_OF (SMBIOS_TABLE_TYPE1, ProductName))) {
       Type1Record = (SMBIOS_TABLE_TYPE1 *)Record;
       StrIndex    = Type1Record->ProductName;
       GetOptionalStringByIndex ((CHAR8 *)((UINT8 *)Type1Record + Type1Record->Hdr.Length), StrIndex, &NewString);
@@ -694,7 +694,7 @@ UpdateFrontPageBannerStrings (
       FreePool (NewString);
     }
 
-    if ((Record->Type == SMBIOS_TYPE_PROCESSOR_INFORMATION) && !FoundCpu) {
+    if ((Record->Type == SMBIOS_TYPE_PROCESSOR_INFORMATION) && !FoundCpu && (Record->Length > OFFSET_OF (SMBIOS_TABLE_TYPE4, Status))) {
       Type4Record = (SMBIOS_TABLE_TYPE4 *)Record;
       //
       // The information in the record should be only valid when the CPU Socket is populated.
@@ -706,7 +706,6 @@ UpdateFrontPageBannerStrings (
         HiiSetString (gFrontPagePrivate.HiiHandle, STRING_TOKEN (STR_FRONT_PAGE_CPU_MODEL), NewString, NULL);
         FreePool (NewString);
 
-#ifdef MOERAIN_VIRT
         if (Type4Record->CurrentSpeed != 0) {
           ConvertProcessorToString (Type4Record->CurrentSpeed, 6, &NewString);
         } else if (Type4Record->MaxSpeed != 0) {
@@ -716,9 +715,6 @@ UpdateFrontPageBannerStrings (
           ASSERT (NewString != NULL);
         }
 
-#else
-        ConvertProcessorToString (Type4Record->CurrentSpeed, 6, &NewString);
-#endif
         UiCustomizeFrontPageBanner (2, FALSE, &NewString);
         HiiSetString (gFrontPagePrivate.HiiHandle, STRING_TOKEN (STR_FRONT_PAGE_CPU_SPEED), NewString, NULL);
         FreePool (NewString);
@@ -727,15 +723,17 @@ UpdateFrontPageBannerStrings (
       }
     }
 
-    if ( Record->Type == SMBIOS_TYPE_MEMORY_ARRAY_MAPPED_ADDRESS ) {
+    if ((Record->Type == SMBIOS_TYPE_MEMORY_ARRAY_MAPPED_ADDRESS) && (Record->Length >= OFFSET_OF (SMBIOS_TABLE_TYPE19, MemoryArrayHandle))) {
       Type19Record = (SMBIOS_TABLE_TYPE19 *)Record;
-      if (Type19Record->StartingAddress != 0xFFFFFFFF ) {
+      if ((Type19Record->StartingAddress != MAX_UINT32) && (Type19Record->EndingAddress >= Type19Record->StartingAddress)) {
         InstalledMemory += RShiftU64 (
-                             Type19Record->EndingAddress -
+                             (UINT64)Type19Record->EndingAddress -
                              Type19Record->StartingAddress + 1,
                              10
                              );
-      } else {
+      } else if ((Type19Record->StartingAddress == MAX_UINT32) && (Record->Length >= sizeof (*Type19Record)) &&
+                 (Type19Record->ExtendedEndingAddress >= Type19Record->ExtendedStartingAddress))
+      {
         InstalledMemory += RShiftU64 (
                              Type19Record->ExtendedEndingAddress -
                              Type19Record->ExtendedStartingAddress + 1,
@@ -750,12 +748,14 @@ UpdateFrontPageBannerStrings (
   //
   // Now update the total installed RAM size
   //
-#ifdef MOERAIN_VIRT
   if (InstalledMemory == 0) {
     InstalledMemory = GetMemorySizeFromMemoryMap ();
   }
 
-#endif
+  if (InstalledMemory == 0) {
+    return;
+  }
+
   ConvertMemorySizeToString ((UINT32)InstalledMemory, &NewString);
   UiCustomizeFrontPageBanner (3, FALSE, &NewString);
   HiiSetString (gFrontPagePrivate.HiiHandle, STRING_TOKEN (STR_FRONT_PAGE_MEMORY_SIZE), NewString, NULL);

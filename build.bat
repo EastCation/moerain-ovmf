@@ -10,6 +10,7 @@ REM   build.bat RELEASE      Build RELEASE
 REM   build.bat DUET         Build the legacy BIOS X64 RELEASE test disk
 REM   build.bat PVE          Build KVM/PVE RELEASE with iPXE and split pflash
 REM   build.bat DUET modern  Single-screen logo variant (also PVE or RELEASE)
+REM   build.bat DUET thinkpad  ThinkPad X201i Legacy BIOS disk and update files
 REM   build.bat DEBUG clean  Remove Build\OvmfX64 first
 REM
 REM Optional environment variables:
@@ -53,10 +54,19 @@ if /I "%~1"=="clean"   set "CLEAN=clean"
 if /I "%~2"=="clean"   set "CLEAN=clean"
 if /I "%~3"=="clean"   set "CLEAN=clean"
 set "MODERN="
+set "THINKPAD="
+if /I "%~1"=="DUET" if /I "%~2"=="thinkpad" set "THINKPAD=1"
+if /I "%~1"=="DUET" if /I "%~3"=="thinkpad" set "THINKPAD=1"
 if /I "%~2"=="modern" set "MODERN=1"
 if /I "%~3"=="modern" set "MODERN=1"
 set "EXPORT_DIR=%WORKSPACE%\Build\MoeRain"
 set "RESOURCE_DIR=%WORKSPACE%\Build\MoeRain"
+if defined THINKPAD (
+  set "MODERN=1"
+  set "LOGO_ARG=thinkpad"
+) else (
+  set "LOGO_ARG="
+)
 if defined MODERN (
   set "RESOURCE_DIR=%WORKSPACE%\Build\MoeRainModern"
   set "OUTPUT_TREE=%OUTPUT_TREE%Modern"
@@ -65,6 +75,10 @@ if defined MODERN (
   if /I "%~1"=="DUET" set "EXPORT_DIR=%WORKSPACE%\Build\MoeRainModern\DUET"
 )
 
+if defined THINKPAD (
+  set "OUTPUT_TREE=DuetPkgX64ThinkPad"
+  set "EXPORT_DIR=%WORKSPACE%\Build\MoeRainThinkPad\DUET"
+)
 if not defined PYTHON_COMMAND set "PYTHON_COMMAND=python"
 
 set "BUILD_DIR=%WORKSPACE%\Build\%OUTPUT_TREE%\%TARGET%_%TOOLCHAIN%"
@@ -157,10 +171,11 @@ if exist "%WORKSPACE%\USTC iPXE\esp.img" (
 
 if defined MODERN (
   if not exist "%EXPORT_DIR%" mkdir "%EXPORT_DIR%"
-  %PYTHON_COMMAND% MoeRainPkg\Tools\GenModernLogo.py
+  %PYTHON_COMMAND% MoeRainPkg\Tools\GenModernLogo.py %LOGO_ARG%
   if errorlevel 1 goto :fail
   set "BUILD_ARGS=%BUILD_ARGS% -D MOERAIN_MODERN=TRUE"
 )
+if defined THINKPAD set "BUILD_ARGS=%BUILD_ARGS% -D MOERAIN_THINKPAD=TRUE"
 echo [5/5] Building firmware ...
 REM Use the explicit wrapper: invoking "build" here would re-enter this script.
 call "%WORKSPACE%\BaseTools\BinWrappers\WindowsLike\build.bat" -a %ARCH% -t %TOOLCHAIN% -b %TARGET% -p %PLATFORM_DSC% %BUILD_ARGS%

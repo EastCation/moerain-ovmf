@@ -8,6 +8,7 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 **/
 #include "CustomizedDisplayLibInternal.h"
 #include <Library/MoeRainLanguage.h>
+#include <Guid/MoeRainSetup.h>
 
 EFI_GUID  gCustomizedDisplayLibGuid = {
   0x99fdc8fd, 0x849b, 0x4eba, { 0xad, 0x13, 0xfb, 0x96, 0x99, 0xc9, 0xa, 0x4d }
@@ -75,6 +76,13 @@ DisplayPageFrame (
   gClassOfVfr = FORMSET_CLASS_PLATFORM_SETUP;
 
   ProcessExternedOpcode (FormData);
+
+  // UiApp detail forms use the standard frame and Esc-to-parent policy.
+  if ((gClassOfVfr == FORMSET_CLASS_FRONT_PAGE) &&
+      ((FormData->FormId == MOERAIN_CLOCK_FORM) || (FormData->FormId == MOERAIN_HARDWARE_FORM)))
+  {
+    gClassOfVfr = FORMSET_CLASS_PLATFORM_SETUP;
+  }
 
   //
   // Calculate the ScreenForStatement.

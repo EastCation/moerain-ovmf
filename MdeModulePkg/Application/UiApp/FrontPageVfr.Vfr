@@ -9,6 +9,7 @@
 
 #define FORMSET_GUID  { 0x9e0c30bc, 0x3f06, 0x4ba6, 0x82, 0x88, 0x9, 0x17, 0x9b, 0x85, 0x5d, 0xbe }
 
+#include <Guid/MoeRainSetup.h>
 #define FRONT_PAGE_FORM_ID             0x1000
 
 #define LABEL_FRONTPAGE_INFORMATION    0x1000
@@ -75,6 +76,28 @@ formset
     //
     label LABEL_END;
 
+  endform;
+
+  form formid = MOERAIN_CLOCK_FORM,
+    title = STRING_TOKEN(STR_CLOCK_TITLE);
+    date
+      questionid = 0x1102,
+      prompt = STRING_TOKEN(STR_CLOCK_DATE),
+      help = STRING_TOKEN(STR_CLOCK_DATE_HELP),
+      flags = STORAGE_TIME,
+    enddate;
+    time
+      questionid = 0x1103,
+      prompt = STRING_TOKEN(STR_CLOCK_TIME),
+      help = STRING_TOKEN(STR_CLOCK_TIME_HELP),
+      flags = STORAGE_TIME,
+    endtime;
+  endform;
+
+  form formid = MOERAIN_HARDWARE_FORM,
+    title = STRING_TOKEN(STR_HARDWARE_TITLE);
+    label MOERAIN_HARDWARE_FORM;
+    label LABEL_END;
   endform;
 
 endformset;

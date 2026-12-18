@@ -181,9 +181,11 @@ def main():
     unifont = load_unifont(hex_path)
 
     required = set(EXTRA_CHARS) | used_chars(TEXT_FILES)
-    # Optional common glyphs must not pull PVE-only text into the DUET loader.
-    pve_only = used_chars(PVE_FILES) - required
-    chars = sorted(ch for ch in required | set(COMMON_CHARS) | pve_only if not is_narrow_char(ch))
+    # Keep all UI glyphs in EFILDR16, but limit its optional, frequency-ordered
+    # vocabulary to leave room below DUET's fixed page tables.
+    optional = set(COMMON_CHARS)
+    excluded = (used_chars(PVE_FILES) | (optional - set(COMMON_CHARS[:480]))) - required
+    chars = sorted(ch for ch in required | optional | excluded if not is_narrow_char(ch))
 
     missing = [ch for ch in chars if ord(ch) not in unifont]
     if missing:
@@ -211,7 +213,7 @@ def main():
 
     guarded = False
     for char in chars:
-        if (char in pve_only) != guarded:
+        if (char in excluded) != guarded:
             guarded = not guarded
             lines.append("#ifndef MOERAIN_DUET" if guarded else "#endif")
         column1, column2 = glyph_bytes(unifont[ord(char)], char)

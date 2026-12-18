@@ -28,6 +28,7 @@
   FrontPageVfr.Vfr
   FrontPageStrings.uni
   FrontPage.c
+  SystemInfo.c
   String.c
   FrontPageCustomizedUi.c
   FrontPageCustomizedUiSupport.c
@@ -61,6 +62,7 @@
 
 [Protocols]
   gEfiSmbiosProtocolGuid                        ## CONSUMES
+  gEfiSimpleNetworkProtocolGuid                 ## SOMETIMES_CONSUMES
   gEfiHiiConfigAccessProtocolGuid               ## CONSUMES
 
 [FeaturePcd]

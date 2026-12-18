@@ -10,12 +10,25 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 
 #include "String.h"
 #include "Ui.h"
+#include <Guid/MoeRainSetup.h>
 
 #include <Protocol/BootLogo.h>
 //
 // These is  the VFR compiler generated data representing our VFR data.
 //
 extern UINT8  FrontPageVfrBin[];
+
+VOID
+UiCreateHardwareDetails (
+  IN EFI_HII_HANDLE  HiiHandle,
+  IN VOID            *OpCodes
+  );
+
+VOID
+UiCreateSystemInfo (
+  IN EFI_HII_HANDLE  HiiHandle,
+  IN VOID            *OpCodes
+  );
 
 extern EFI_FORM_BROWSER2_PROTOCOL  *gFormBrowser2;
 

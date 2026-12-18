@@ -9,7 +9,9 @@
   PLATFORM_GUID                  = 199E24E0-0989-42AA-87F2-611A8C397E72
   PLATFORM_VERSION               = 0.4
   DSC_SPECIFICATION              = 0x0001001C
-!if $(MOERAIN_MODERN) == TRUE
+!if $(MOERAIN_THINKPAD) == TRUE
+  OUTPUT_DIRECTORY               = Build/DuetPkgX64ThinkPad
+!elseif $(MOERAIN_MODERN) == TRUE
   OUTPUT_DIRECTORY               = Build/DuetPkgX64Modern
 !else
   OUTPUT_DIRECTORY               = Build/DuetPkgX64
@@ -116,7 +118,11 @@
   gEfiMdePkgTokenSpaceGuid.PcdDebugPrintErrorLevel|0
   gEfiMdePkgTokenSpaceGuid.PcdUefiVariableDefaultPlatformLangCodes|"zh-CN;en-US;fr-FR"
   gEfiMdePkgTokenSpaceGuid.PcdUefiVariableDefaultPlatformLang|"zh-CN"
+!if $(MOERAIN_THINKPAD) == TRUE
+  gEfiMdeModulePkgTokenSpaceGuid.PcdFirmwareVendor|L"MoeRain DUET - ThinkPad X201i"
+!else
   gEfiMdeModulePkgTokenSpaceGuid.PcdFirmwareVendor|L"MoeRain DUET"
+!endif
   gEfiMdeModulePkgTokenSpaceGuid.PcdFirmwareRevision|0x00010001
   gEfiMdeModulePkgTokenSpaceGuid.PcdBootManagerMenuFile|{ 0xdc, 0x5b, 0xc2, 0xee, 0xf2, 0x67, 0x95, 0x4d, 0xb1, 0xd5, 0xf8, 0x1b, 0x20, 0x39, 0xd1, 0x1d }
   gEfiMdeModulePkgTokenSpaceGuid.PcdMaxVariableSize|0x4000
@@ -217,7 +223,10 @@
   MoeRainPkg/BootSplashDxe/MoeRainBootSplash.inf {
     <LibraryClasses>
       NULL|MoeRainPkg/BootSplashDxe/SplashDepex.inf
-!if $(MOERAIN_MODERN) == TRUE
+!if $(MOERAIN_THINKPAD) == TRUE
+    <BuildOptions>
+      MSFT:*_*_*_CC_FLAGS = /DMOERAIN_MODERN /DMOERAIN_THINKPAD /I$(WORKSPACE)/Build/MoeRainThinkPad
+!elseif $(MOERAIN_MODERN) == TRUE
     <BuildOptions>
       MSFT:*_*_*_CC_FLAGS = /DMOERAIN_MODERN /I$(WORKSPACE)/Build/MoeRainModern
 !endif
